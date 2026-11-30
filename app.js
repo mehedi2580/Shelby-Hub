@@ -34,7 +34,6 @@ function showPage(id, btn) {
 // ── Helpers ──────────────────────────────────────────────────
 function rnd(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
 function secsAgo(n) { return n < 60 ? n + 's ago' : Math.floor(n / 60) + 'm ago'; }
-function isDark() { return window.matchMedia('(prefers-color-scheme: dark)').matches; }
 function chartColors() {
   return {
     text: isDark() ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)',
@@ -200,7 +199,12 @@ function renderCharts(historyData, recentTxns, nodeData) {
     mixCounts[k] = (mixCounts[k] || 0) + 1;
   });
   const mixEntries = Object.entries(mixCounts).sort((a, b) => b[1] - a[1]);
-  const mixColors = ['#1D9E75', '#378ADD', '#7F77DD', '#BA7517', '#A32D2D', '#5B8DEF', '#2AA198', '#8E44AD'];
+  // One accent on the largest slice, neutral steps for the rest
+  const mixAccent = isDark() ? '#6EA8E8' : '#185FA5';
+  const mixNeutrals = isDark()
+    ? ['#A3A9B8', '#7A8296', '#4B5565', '#3A4152', '#2A2F3E', '#232838', '#1A1E28']
+    : ['#6B7487', '#9AA3B5', '#B8C0D0', '#CBD2DF', '#D8DEE8', '#E2E7F0', '#ECEFF4'];
+  const mixColors = mixEntries.map((_, i) => i === 0 ? mixAccent : mixNeutrals[(i - 1) % mixNeutrals.length]);
 
   if (rwChart) rwChart.destroy();
   rwChart = new Chart(document.getElementById('rwChart'), {
@@ -233,7 +237,7 @@ function renderCharts(historyData, recentTxns, nodeData) {
       datasets: [{
         label: 'Writes / 10s',
         data:  svals,
-        borderColor: '#7F77DD', backgroundColor: 'rgba(127,119,221,0.1)',
+        borderColor: isDark() ? '#6EA8E8' : '#185FA5', backgroundColor: isDark() ? 'rgba(110,168,232,0.12)' : 'rgba(24,95,165,0.08)',
         borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: true
       }]
     },
@@ -746,7 +750,7 @@ function renderWalletStats(data, live) {
       datasets: [{
         label: 'Blobs registered',
         data: histVals,
-        backgroundColor: 'rgba(55,138,221,0.6)',
+        backgroundColor: isDark() ? 'rgba(110,168,232,0.6)' : 'rgba(24,95,165,0.55)',
         borderRadius: 3,
       }]
     },
@@ -763,10 +767,10 @@ function renderWalletStats(data, live) {
   // Tx type donut
   const breakdown = data.txBreakdown || {};
   const txTypes = [
-    { label: 'Register blob', val: breakdown.register_blob || 0, color: '#1D9E75' },
-    { label: 'Audit',         val: breakdown.audit_blob   || 0, color: '#378ADD' },
+    { label: 'Register blob', val: breakdown.register_blob || 0, color: '#185FA5' },
+    { label: 'Audit',         val: breakdown.audit_blob   || 0, color: '#8A93A6' },
     { label: 'Delete',        val: breakdown.delete_blob  || 0, color: '#A32D2D' },
-    { label: 'Other',         val: breakdown.other        || 0, color: '#BA7517' },
+    { label: 'Other',         val: breakdown.other        || 0, color: '#C3CAD6' },
   ].filter(t => t.val > 0);
 
   if (walletTxChart) walletTxChart.destroy();
@@ -1008,8 +1012,8 @@ function renderNodeModal(data, node, live) {
       datasets: [{
         label: 'Latency (ms)',
         data: data.latencyHistory,
-        borderColor: '#378ADD',
-        backgroundColor: 'rgba(55,138,221,0.08)',
+        borderColor: isDark() ? '#6EA8E8' : '#185FA5',
+        backgroundColor: isDark() ? 'rgba(110,168,232,0.10)' : 'rgba(24,95,165,0.08)',
         borderWidth: 1.5,
         pointRadius: 0,
         tension: 0.35,
@@ -1072,8 +1076,8 @@ function renderNodeModal(data, node, live) {
       datasets: [{
         label: 'Chunks',
         data: data.chunkHistory,
-        borderColor: '#7F77DD',
-        backgroundColor: 'rgba(127,119,221,0.1)',
+        borderColor: isDark() ? '#6EA8E8' : '#185FA5',
+        backgroundColor: isDark() ? 'rgba(110,168,232,0.12)' : 'rgba(24,95,165,0.08)',
         borderWidth: 1.5,
         pointRadius: 0,
         tension: 0.3,

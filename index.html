@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
 
@@ -91,9 +91,9 @@
     <!-- ON-CHAIN STATS STRIP -->
     <div class="onchain-strip card" id="onchainStrip" style="margin-bottom:1.25rem">
       <div class="onchain-strip-header">
-        <span style="font-size:12px;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em">
-          <i class="ti ti-antenna" style="font-size:14px;vertical-align:-2px;margin-right:4px" aria-hidden="true"></i>
-          Live on-chain · <a href="https://explorer.shelby.xyz/testnet" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">explorer.shelby.xyz/testnet</a>
+        <span class="onchain-strip-title">
+          <i class="ti ti-antenna" aria-hidden="true"></i>
+          Live on-chain · <a href="https://explorer.shelby.xyz/testnet" target="_blank" rel="noopener">explorer.shelby.xyz/testnet</a>
         </span>
         <span id="onchainUpdated" style="font-size:11px;color:var(--text-tertiary)">Loading…</span>
       </div>
@@ -123,7 +123,7 @@
     <p class="section-hd">Network snapshot</p>
     <div class="metric-grid" id="metrics"></div>
 
-    <div class="two-col">
+    <div class="two-col chart-row">
       <div class="card">
         <p class="section-hd" style="margin-bottom:10px">Activity mix (last 100 txns)</p>
         <div class="chart-wrap"><canvas id="rwChart" role="img" aria-label="Doughnut chart of Shelby transaction types in the last 100 transactions">Recent transaction mix.</canvas></div>
@@ -132,7 +132,7 @@
       </div>
       <div class="card">
         <p class="section-hd" style="margin-bottom:10px">Write activity (live sample)</p>
-        <div class="chart-wrap"><canvas id="storageChart" role="img" aria-label="Line chart of Shelby writes per 10 seconds from the latest live sample">Live write activity.</canvas></div>
+        <div class="chart-wrap chart-wrap-lg"><canvas id="storageChart" role="img" aria-label="Line chart of Shelby writes per 10 seconds from the latest live sample">Live write activity.</canvas></div>
       </div>
     </div>
 
@@ -184,7 +184,7 @@
               <span id="apt-price-badge" class="apt-price-badge" style="display:none">
                 <span class="apt-price-dot"></span><span id="apt-price-badge-text">Live</span>
               </span>
-              <span id="apt-price-stale" style="display:none;font-size:10px;color:var(--yellow)">⚠ stale</span>
+              <span id="apt-price-stale" style="display:none;font-size:12px;color:var(--yellow)"><i class="ti ti-alert-triangle" aria-hidden="true"></i> stale</span>
             </span>
             <div class="roi-input-row">
               <input type="range" min="1" max="100" value="8" step="0.5" id="apt-price" oninput="calcROI()">
@@ -258,7 +258,7 @@
     <p class="section-hd">Developer resources</p>
     <div class="arch-row">
       <a class="arch-item" href="https://github.com/shelby/shelby-quickstart" target="_blank" rel="noopener" style="text-decoration:none">
-        <div class="arch-icon-circle" style="background:#EAF3DE"><i class="ti ti-brand-github" style="color:#3B6D11;font-size:14px" aria-hidden="true"></i></div>
+        <div class="arch-icon-circle"><i class="ti ti-brand-github" aria-hidden="true"></i></div>
         <div style="flex:1">
           <div class="arch-title">shelby-quickstart <i class="ti ti-external-link" style="font-size:12px;color:#888" aria-hidden="true"></i></div>
           <div class="arch-desc">Simple samples to start serving with Shelby. Upload, list &amp; download blobs via CLI. Node v22+, TypeScript.</div>
@@ -270,7 +270,7 @@
         </div>
       </a>
       <a class="arch-item" href="https://github.com/shelby/examples" target="_blank" rel="noopener" style="text-decoration:none">
-        <div class="arch-icon-circle" style="background:#E6F1FB"><i class="ti ti-brand-github" style="color:#185FA5;font-size:14px" aria-hidden="true"></i></div>
+        <div class="arch-icon-circle"><i class="ti ti-brand-github" aria-hidden="true"></i></div>
         <div style="flex:1">
           <div class="arch-title">shelby/examples <i class="ti ti-external-link" style="font-size:12px;color:#888" aria-hidden="true"></i></div>
           <div class="arch-desc">5 example apps: AI image generation, cross-chain accounts, blob upload/download/list. Turborepo monorepo.</div>
@@ -282,26 +282,26 @@
         </div>
       </a>
       <a class="arch-item" href="https://explorer.shelby.xyz/shelbynet" target="_blank" rel="noopener" style="text-decoration:none">
-        <div class="arch-icon-circle" style="background:#F0EDFE"><i class="ti ti-radar" style="color:#3C3489;font-size:14px" aria-hidden="true"></i></div>
+        <div class="arch-icon-circle"><i class="ti ti-radar" aria-hidden="true"></i></div>
         <div style="flex:1">
           <div class="arch-title">Shelby Explorer — shelbynet <i class="ti ti-external-link" style="font-size:12px;color:#888" aria-hidden="true"></i></div>
           <div class="arch-desc">Live block explorer for Shelbynet. Browse blobs, storage providers, transactions, and on-chain audit proofs.</div>
           <div style="display:flex;gap:8px;margin-top:6px;font-size:11px">
-            <span style="background:var(--green-light);color:var(--green-text);padding:1px 7px;border-radius:99px;font-weight:500">● Live</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;color:var(--green-text);font-weight:500"><span class="onchain-live-dot"></span>Live</span>
             <span style="color:var(--text-tertiary)">explorer.shelby.xyz</span>
           </div>
         </div>
       </a>
       <a class="arch-item" href="https://docs.shelby.xyz/protocol/quickstart" target="_blank" rel="noopener" style="text-decoration:none">
-        <div class="arch-icon-circle" style="background:#FEF3D7"><i class="ti ti-player-play" style="color:#BA7517;font-size:13px" aria-hidden="true"></i></div>
+        <div class="arch-icon-circle"><i class="ti ti-player-play" aria-hidden="true"></i></div>
         <div><div class="arch-title">Quickstart guide <i class="ti ti-external-link" style="font-size:12px;color:#888" aria-hidden="true"></i></div><div class="arch-desc">Step-by-step docs: config, faucet, upload, list, download your first blob.</div></div>
       </a>
       <a class="arch-item" href="https://docs.shelby.xyz/protocol/architecture/overview" target="_blank" rel="noopener" style="text-decoration:none">
-        <div class="arch-icon-circle" style="background:#E6F1FB"><i class="ti ti-layout-distribute-horizontal" style="color:#185FA5;font-size:13px" aria-hidden="true"></i></div>
+        <div class="arch-icon-circle"><i class="ti ti-layout-distribute-horizontal" aria-hidden="true"></i></div>
         <div><div class="arch-title">Architecture overview <i class="ti ti-external-link" style="font-size:12px;color:#888" aria-hidden="true"></i></div><div class="arch-desc">Deep dive into RPCs, storage providers, smart contracts, and network topology.</div></div>
       </a>
       <a class="arch-item" href="https://shelby.xyz/whitepaper.pdf" target="_blank" rel="noopener" style="text-decoration:none">
-        <div class="arch-icon-circle" style="background:#F1EFE8"><i class="ti ti-file-text" style="color:#5F5E5A;font-size:13px" aria-hidden="true"></i></div>
+        <div class="arch-icon-circle"><i class="ti ti-file-text" aria-hidden="true"></i></div>
         <div><div class="arch-title">Whitepaper <i class="ti ti-external-link" style="font-size:12px;color:#888" aria-hidden="true"></i></div><div class="arch-desc">Full technical specification by Aptos Labs and Jump Crypto.</div></div>
       </a>
     </div>
@@ -339,13 +339,13 @@
       <div class="two-col" style="margin-bottom:1.25rem">
         <div class="card wallet-option-card" id="petraCard">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-            <div class="wallet-icon-circle" style="background:#EAF3DE">
-              <i class="ti ti-brand-chrome" style="color:#3B6D11" aria-hidden="true"></i>
+            <div class="wallet-icon-circle">
+              <i class="ti ti-brand-chrome" aria-hidden="true"></i>
             </div>
             <div>
               <div style="font-size:13px;font-weight:500;color:var(--text-primary)">
                 Petra wallet
-                <span id="petraDetectedBadge" style="display:none;font-size:10px;background:var(--green-light);color:var(--green-text);padding:1px 6px;border-radius:99px;margin-left:4px;font-weight:500">Detected</span>
+                <span id="petraDetectedBadge" style="display:none;font-size:12px;color:var(--green-text);margin-left:6px;font-weight:500">Detected</span>
               </div>
               <div style="font-size:11px;color:var(--text-secondary)">Official Aptos wallet · <code style="font-size:10px">window.aptos</code></div>
             </div>
@@ -361,13 +361,13 @@
         </div>
         <div class="card wallet-option-card" id="martianCard">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-            <div class="wallet-icon-circle" style="background:#EEEDFE">
-              <i class="ti ti-alien" style="color:#3C3489" aria-hidden="true"></i>
+            <div class="wallet-icon-circle">
+              <i class="ti ti-alien" aria-hidden="true"></i>
             </div>
             <div>
               <div style="font-size:13px;font-weight:500;color:var(--text-primary)">
                 Martian wallet
-                <span id="martianDetectedBadge" style="display:none;font-size:10px;background:var(--green-light);color:var(--green-text);padding:1px 6px;border-radius:99px;margin-left:4px;font-weight:500">Detected</span>
+                <span id="martianDetectedBadge" style="display:none;font-size:12px;color:var(--green-text);margin-left:6px;font-weight:500">Detected</span>
               </div>
               <div style="font-size:11px;color:var(--text-secondary)">Popular Aptos wallet · <code style="font-size:10px">window.martian</code></div>
             </div>
@@ -469,7 +469,7 @@
       <div id="wallet-error" style="display:none;text-align:center;padding:48px 0">
         <i class="ti ti-alert-circle" style="font-size:32px;color:var(--red);display:block;margin-bottom:12px" aria-hidden="true"></i>
         <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:4px">Could not load wallet data</div>
-        <div style="font-size:12px;color:var(--text-secondary)" id="wallet-error-msg">Server may be offline — showing simulated data below.</div>
+        <div style="font-size:12px;color:var(--text-secondary)" id="wallet-error-msg">Could not reach the server. Try Refresh in a moment.</div>
       </div>
     </div>
   </div>
@@ -789,6 +789,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
