@@ -9,7 +9,7 @@
   --border-light: rgba(17,24,39,0.05);
   --text-primary: #111827;
   --text-secondary: #4B5565;
-  --text-tertiary: #6B7487;
+  --text-tertiary: #5F6879;
   --accent: #185FA5;
   --accent-fill: #185FA5;
   --accent-light: rgba(24,95,165,0.08);
@@ -27,6 +27,7 @@
   --shadow-sm: 0 1px 2px rgba(17,24,39,0.05);
   --shadow-md: 0 8px 24px rgba(17,24,39,0.08);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
   font-family: 'DM Sans', system-ui, sans-serif;
 }
 
@@ -40,7 +41,7 @@
     --border-light: rgba(238,240,245,0.05);
     --text-primary: #EEF0F5;
     --text-secondary: #A3A9B8;
-    --text-tertiary: #7A8296;
+    --text-tertiary: #8A93A6;
     --accent: #6EA8E8;
     --accent-light: rgba(110,168,232,0.12);
     --green: #4CC38A;
@@ -52,6 +53,7 @@
     --red-light: rgba(229,72,77,0.12);
     --shadow-sm: none;
     --shadow-md: none;
+    color-scheme: dark;
   }
 }
 
@@ -64,7 +66,7 @@
   --border-light: rgba(238,240,245,0.05);
   --text-primary: #EEF0F5;
   --text-secondary: #A3A9B8;
-  --text-tertiary: #7A8296;
+  --text-tertiary: #8A93A6;
   --accent: #6EA8E8;
   --accent-light: rgba(110,168,232,0.12);
   --green: #4CC38A;
@@ -76,10 +78,13 @@
   --red-light: rgba(229,72,77,0.12);
   --shadow-sm: none;
   --shadow-md: none;
+  color-scheme: dark;
 }
 
-html { scroll-behavior: smooth; }
-body { background: var(--bg); color: var(--text-primary); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+body { background: var(--bg); color: var(--text-primary); font-size: 14px; line-height: 1.5; min-height: 100dvh; }
+/* No double-tap zoom delay on controls */
+button, a, input, select, [tabindex] { touch-action: manipulation; }
 /* Never allow sideways scroll from long content on small screens.
    `clip` (unlike `hidden`) keeps the sticky navbar working. */
 html, body { overflow-x: clip; }
@@ -89,10 +94,50 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
 
+/* Screen-reader-only text (form labels without visual clutter) */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px;
+  margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Inline status/error message (replaces alert()) */
+.inline-msg {
+  display: flex; align-items: flex-start; gap: 8px;
+  background: var(--red-light); color: var(--text-primary);
+  border-radius: var(--radius-md); padding: 12px;
+  font-size: 12px; line-height: 1.55; margin-bottom: 12px;
+}
+.inline-msg i { color: var(--red); font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+/* Quiet "Live" tag next to metric labels */
+.live-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--green-text); font-size: 11px; font-weight: 500;
+  margin-left: 6px; vertical-align: 1px;
+}
+
+/* Spinning loader (Tabler webfont ships no keyframes) */
+.ti-loader { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Reduced motion: no pulse/flash/spin/smooth-scroll, near-instant transitions */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
 /* ===== NAVBAR ===== */
 .navbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 12px 20px;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
   background: var(--bg-card);
   border-bottom: 1px solid var(--border);
   position: sticky; top: 0; z-index: 100;
@@ -109,6 +154,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hamburger {
   background: none; border: 1px solid var(--border);
   border-radius: var(--radius-md); padding: 8px 10px;
+  min-width: 40px; min-height: 40px; justify-content: center;
   cursor: pointer; display: flex; flex-direction: column; gap: 4px; align-items: center;
   transition: background-color 0.15s var(--ease);
 }
@@ -116,12 +162,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hamburger span { display: block; width: 18px; height: 1.5px; background: var(--text-primary); border-radius: 2px; }
 
 /* ===== DRAWER ===== */
+/* Grid-rows animation (no max-height); visibility keeps closed items
+   out of the tab order and off screen readers. */
 .drawer {
   background: var(--bg-card); border-bottom: 1px solid var(--border);
-  overflow: hidden; max-height: 0; transition: max-height 0.3s var(--ease);
+  display: grid; grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.3s var(--ease), visibility 0s 0.3s;
 }
-.drawer.open { max-height: 400px; }
-.drawer-inner { padding: 12px 20px 16px; }
+.drawer.open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.3s var(--ease), visibility 0s;
+}
+.drawer-inner { padding: 12px 20px 16px; overflow: hidden; min-height: 0; }
 .drawer-label { font-size: 12px; color: var(--text-tertiary); margin-bottom: 8px; }
 .nav-items { display: flex; flex-direction: column; gap: 2px; }
 .nav-item {
@@ -136,10 +190,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nav-item i { font-size: 18px; width: 20px; text-align: center; }
 .nav-divider { height: 1px; background: var(--border); margin: 8px 0; }
 
-/* ===== WALLET NAV PILL ===== */
+/* ===== WALLET NAV BUTTON ===== */
 .wallet-nav-btn {
   display: flex; align-items: center; gap: 6px;
-  padding: 6px 12px; border-radius: 99px;
+  padding: 6px 12px; border-radius: var(--radius-md); min-height: 40px;
   background: var(--accent-light); border: 1px solid var(--border);
   cursor: pointer; font-family: inherit; font-size: 12px;
   color: var(--accent); font-weight: 500;
@@ -152,7 +206,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .wallet-nav-btn:hover { background: var(--bg-secondary); }
 
 /* ===== PAGES ===== */
-.page { display: none; padding: 24px; max-width: 1200px; margin: 0 auto; }
+.page { display: none; padding: 24px; max-width: 1200px; margin: 0 auto; scroll-margin-top: 72px; }
 .page.active { display: block; }
 
 /* ===== COMMON ===== */
@@ -160,6 +214,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .top-row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .top-row-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .page-title { font-size: 18px; font-weight: 500; color: var(--text-primary); }
+/* Programmatic focus target on page switch — no visible ring needed */
+.page-title:focus { outline: none; }
 .section-hd { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 12px; }
 .intro-text { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.6; max-width: 640px; }
 .footnote { font-size: 12px; color: var(--text-tertiary); margin-top: 4px; display: flex; align-items: center; gap: 4px; }
@@ -190,7 +246,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .link-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
 .link-btn {
   display: flex; align-items: center; gap: 6px;
-  padding: 8px 12px; border: 1px solid var(--border);
+  padding: 8px 12px; min-height: 40px; border: 1px solid var(--border);
   border-radius: var(--radius-md); font-size: 13px;
   color: var(--text-primary); text-decoration: none;
   background: var(--bg-card); transition: background-color 0.15s var(--ease);
@@ -199,14 +255,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .link-btn i { font-size: 16px; color: var(--text-secondary); }
 
 .refresh-btn {
-  display: flex; align-items: center; gap: 4px; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px;
   color: var(--text-secondary); background: none;
   border: 1px solid var(--border); border-radius: var(--radius-md);
-  padding: 6px 12px; min-height: 32px; cursor: pointer; font-family: inherit;
+  padding: 6px 12px; min-height: 40px; min-width: 40px; cursor: pointer; font-family: inherit;
   transition: background-color 0.15s var(--ease);
   text-decoration: none;
 }
 .refresh-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+.refresh-btn:disabled { opacity: 0.6; cursor: default; }
 
 .status-box {
   background: var(--bg-secondary); border-radius: var(--radius-lg);
@@ -226,12 +283,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .metric { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
 .metric-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
 .metric-val { font-size: 24px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; line-height: 1.15; }
-.metric-sub { font-size: 12px; color: var(--green-text); margin-top: 4px; }
+.metric-sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.metric-sub.pos { color: var(--green-text); }
 .metric-sub.warn { color: var(--yellow); }
 
 /* ===== CHARTS ===== */
 .chart-wrap { position: relative; width: 100%; height: 180px; }
 .chart-wrap-lg { height: 220px; }
+.chart-empty { font-size: 12px; color: var(--text-tertiary); margin-top: 8px; text-align: center; }
 .chart-legend { display: flex; gap: 16px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; }
 .chart-legend span { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .legend-sq { display: inline-block; width: 10px; height: 2px; border-radius: 2px; flex-shrink: 0; }
@@ -274,8 +333,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .roi-row { display: flex; flex-direction: column; gap: 4px; }
 .roi-label { font-size: 13px; color: var(--text-secondary); }
 .roi-input-row { display: flex; align-items: center; gap: 12px; }
-.roi-input-row input[type=range] { flex: 1; accent-color: var(--accent-fill); }
-.roi-val { font-size: 13px; font-weight: 500; color: var(--text-primary); min-width: 76px; text-align: right; font-variant-numeric: tabular-nums; }
+.roi-input-row input[type=range] { flex: 1; accent-color: var(--accent-fill); min-width: 0; }
+.roi-num {
+  width: 84px; padding: 6px 8px; flex-shrink: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--bg-secondary); color: var(--text-primary);
+  /* 16px stops iOS Safari auto-zooming the page when the field is focused */
+  font-size: 16px; font-family: inherit; text-align: right;
+  font-variant-numeric: tabular-nums; outline: none;
+  transition: border-color 0.15s var(--ease);
+}
+.roi-num:focus { border-color: var(--accent); }
+.roi-unit { font-size: 12px; color: var(--text-secondary); min-width: 40px; }
 .roi-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
 .roi-result { background: var(--bg-secondary); border-radius: var(--radius-lg); padding: 16px; }
 .roi-result-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
@@ -315,6 +384,12 @@ a.arch-item:hover { background: var(--bg-secondary); }
 }
 .arch-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
 .arch-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.55; }
+/* Language tag: GitHub blue in light, accent in dark (contrast ≥4.5:1 both) */
+.lang-label { color: #3178C6; }
+:root[data-theme="dark"] .lang-label { color: var(--accent); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lang-label { color: var(--accent); }
+}
 
 /* ===== DEVELOPER ===== */
 .dev-hero { display: flex; align-items: flex-start; gap: 16px; background: var(--bg-secondary); border-radius: var(--radius-xl); padding: 24px; margin-bottom: 24px; }
@@ -403,17 +478,17 @@ a.arch-item:hover { background: var(--bg-secondary); }
 
 .wallet-connect-btn {
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  width: 100%; padding: 10px 16px; border-radius: var(--radius-md);
+  width: 100%; padding: 10px 16px; min-height: 40px; border-radius: var(--radius-md);
   font-size: 13px; font-weight: 500; font-family: inherit;
   border: none; cursor: pointer;
+  /* One primary style for every connect action */
+  background: var(--accent-fill); color: #fff;
   transition: opacity 0.15s var(--ease), transform 0.12s var(--ease);
   margin-top: auto;
 }
 .wallet-connect-btn:hover { opacity: 0.88; }
 .wallet-connect-btn:active { transform: scale(0.98); }
 .wallet-connect-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-/* One primary style for every connect action */
-.wallet-connect-btn-green, .wallet-connect-btn-purple, .wallet-connect-btn-blue { background: var(--accent-fill); color: #fff; }
 .wallet-connect-btn-blue { min-width: 110px; width: auto; }
 
 .wallet-paste-row {
@@ -468,6 +543,9 @@ a.arch-item:hover { background: var(--bg-secondary); }
   background: rgba(0,0,0,0.45);
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
 }
 
 .node-modal {
@@ -500,6 +578,7 @@ a.arch-item:hover { background: var(--bg-secondary); }
 .node-modal-close {
   background: none; border: 1px solid var(--border);
   border-radius: var(--radius-md); padding: 6px 8px;
+  min-width: 40px; min-height: 40px; justify-content: center;
   cursor: pointer; color: var(--text-secondary);
   font-size: 16px; display: flex; align-items: center;
   flex-shrink: 0; transition: background-color 0.15s var(--ease);
@@ -586,6 +665,7 @@ body, .navbar, .drawer, .card, .metric, .node-card, .info-card, .arch-item,
 .alert-delete-btn {
   background: none; border: 1px solid var(--border);
   border-radius: var(--radius-sm); padding: 4px 7px;
+  min-width: 40px; min-height: 40px; justify-content: center;
   cursor: pointer; color: var(--text-tertiary); font-size: 14px;
   flex-shrink: 0; transition: background-color 0.15s var(--ease), color 0.15s var(--ease), border-color 0.15s var(--ease);
   display: flex; align-items: center;
@@ -612,6 +692,17 @@ body, .navbar, .drawer, .card, .metric, .node-card, .info-card, .arch-item,
 .dropzone:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dropzone-active { border-color: var(--accent) !important; background: var(--accent-light) !important; }
 .dropzone-has-file { border-color: var(--green) !important; border-style: solid !important; background: var(--green-light) !important; }
+
+/* Indeterminate upload progress — transform only, no fake percentages */
+.upload-bar-track { height: 6px; background: var(--bg-secondary); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+.upload-bar {
+  height: 100%; width: 40%; background: var(--accent); border-radius: 99px;
+  animation: uploadSlide 1.2s var(--ease) infinite;
+}
+@keyframes uploadSlide {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(280%); }
+}
 
 /* Upload result grid */
 .upload-result-grid {
@@ -664,7 +755,7 @@ body, .navbar, .drawer, .card, .metric, .node-card, .info-card, .arch-item,
   padding: 8px 12px;
   text-align: center;
 }
-.onchain-stat:first-child { padding-left: 0; text-align: left; }
+.onchain-stat:first-child { padding-left: 0; }
 .onchain-stat:last-child  { padding-right: 0; }
 .onchain-stat-val {
   font-size: 28px; font-weight: 500; color: var(--text-primary);
@@ -676,7 +767,6 @@ body, .navbar, .drawer, .card, .metric, .node-card, .info-card, .arch-item,
   display: flex; align-items: center; gap: 4px;
   justify-content: center;
 }
-.onchain-stat:first-child .onchain-stat-label { justify-content: flex-start; }
 .onchain-stat-divider {
   width: 1px; background: var(--border);
   margin: 4px 0; flex-shrink: 0;
@@ -720,7 +810,7 @@ body, .navbar, .drawer, .card, .metric, .node-card, .info-card, .arch-item,
 
   /* 44px-ish touch targets */
   .nav-item { padding: 12px; }
-  .refresh-btn { min-height: 36px; }
+  .refresh-btn { min-height: 40px; }
   .hamburger { padding: 10px 11px; }
 
   /* Util bars: narrower label so the bar itself stays visible */

@@ -11,32 +11,72 @@ let connectedAddress = null;
 let walletMode = null; // 'petra' | 'martian' | 'paste'
 
 // ── Navigation ───────────────────────────────────────────────
+const PAGES = ['tracker', 'calculator', 'learn', 'wallet', 'upload', 'developer'];
+
 function toggleDrawer() {
   drawerOpen = !drawerOpen;
   document.getElementById('drawer').classList.toggle('open', drawerOpen);
+  document.getElementById('hamburgerBtn')?.setAttribute('aria-expanded', String(drawerOpen));
 }
 
-function showPage(id, btn) {
+function navBtnFor(id) {
+  return document.querySelector(`.nav-item[data-page="${id}"]`);
+}
+
+function showPage(id, btn, moveFocus = true) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => {
+    b.classList.remove('active');
+    b.removeAttribute('aria-current');
+  });
   document.getElementById('page-' + id).classList.add('active');
-  if (btn) btn.classList.add('active');
+  const navBtn = btn || navBtnFor(id);
+  if (navBtn) {
+    navBtn.classList.add('active');
+    navBtn.setAttribute('aria-current', 'page');
+  }
   drawerOpen = false;
   document.getElementById('drawer').classList.remove('open');
+  document.getElementById('hamburgerBtn')?.setAttribute('aria-expanded', 'false');
+  // Reflect page in URL so refresh/back/forward keep your place
+  if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+  if (moveFocus) {
+    window.scrollTo(0, 0);
+    document.querySelector('#page-' + id + ' .page-title')?.focus({ preventScroll: true });
+  }
   if (id === 'calculator') {
     setTimeout(calcROI, 80);
     // Re-fetch APT price if stale (>90s old)
     const age = _aptPricedAt ? (Date.now() - _aptPricedAt) / 1000 : Infinity;
     if (age > 90) fetchAptPrice();
   }
+  if (id === 'wallet') loadWalletPage();
 }
 
+// Back/forward buttons restore the page from the hash
+window.addEventListener('hashchange', () => {
+  const id = location.hash.slice(1);
+  if (PAGES.includes(id) && !document.getElementById('page-' + id).classList.contains('active')) {
+    showPage(id, navBtnFor(id));
+  }
+});
+
 // ── Helpers ──────────────────────────────────────────────────
-function rnd(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
 function secsAgo(n) { return n < 60 ? n + 's ago' : Math.floor(n / 60) + 'm ago'; }
+// Read a CSS variable's current value (theme-aware — data-theme is on <html>)
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+// #RRGGBB → rgba() string for canvas fills
+function withAlpha(hex, a) {
+  const c = hex.replace('#', '');
+  if (c.length !== 6) return hex;
+  const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
 function chartColors() {
   return {
-    text: isDark() ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)',
+    text: cssVar('--text-secondary'),
     grid: isDark() ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
   };
 }
@@ -76,6 +116,7 @@ function applyTheme() {
       ? '<i class="ti ti-sun" aria-hidden="true"></i>'
       : '<i class="ti ti-moon" aria-hidden="true"></i>';
     btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.setAttribute('aria-label', btn.title);
   }
 }
 
@@ -133,11 +174,11 @@ async function tryFetch(url) {
 function setLiveBadge(live) {
   isLive = live;
   const dot = document.querySelector('.live-dot');
-  const badge = document.querySelector('#tracker-badge');
-  if (dot) dot.style.background = live ? '#1D9E75' : '#BA7517';
-  if (badge) {
-    badge.textContent = live ? 'Live' : 'Offline';
-    badge.className = live ? 'badge' : 'badge badge-warn';
+  const status = document.getElementById('tracker-live-status');
+  if (dot) dot.style.background = live ? 'var(--green)' : 'var(--yellow)';
+  if (status) {
+    status.textContent = live ? 'Live' : 'Offline';
+    status.className = live ? 'badge' : 'badge badge-warn';
   }
 }
 
@@ -155,12 +196,10 @@ function renderMetrics(networkData, nodeData) {
 
   const totalBytes  = networkData?.totalBytes  ?? null;
   const totalBlobs  = networkData?.totalBlobs  ?? null;
-  const capBytes    = networkData?.storageCapacityBytes || 10 * 1024 ** 4;
-  const usedPct     = totalBytes ? ((totalBytes / capBytes) * 100).toFixed(1) : null;
   const auditRate   = networkData?.auditPassRate ?? null;
 
   const items = [
-    { label: 'Storage used', val: totalBytes != null ? fmtBytes(totalBytes) : '—', sub: usedPct ? usedPct + '% of 10 TiB' : 'not published', live: totalBytes != null },
+    { label: 'Storage used', val: totalBytes != null ? fmtBytes(totalBytes) : '—', sub: totalBytes != null ? 'on-chain' : 'not published', live: totalBytes != null },
     { label: 'Active nodes', val: hasNodes ? online + ' / ' + nodes.length : '—', sub: hasNodes ? 'on-chain' : 'no public registry', live: hasNodes },
     { label: 'Blobs stored', val: totalBlobs != null ? totalBlobs.toLocaleString() : '—', sub: totalBlobs != null ? 'on-chain count' : 'not published', live: totalBlobs != null },
     { label: 'Network', val: networkData?.network || 'SHELBYNET', sub: 'Shelby chain', live: !!networkData },
@@ -171,10 +210,10 @@ function renderMetrics(networkData, nodeData) {
   ];
 
   document.getElementById('metrics').innerHTML = items.map(c => `
-    <div class="metric" title="${c.live ? '✅ Live on-chain data' : '⚠️ Not available via public API'}">
-      <div class="metric-label">${c.label} ${c.live ? '<span style="color:var(--green);font-size:9px">●LIVE</span>' : ''}</div>
+    <div class="metric" title="${c.live ? 'Live on-chain data' : 'Not available via public API'}">
+      <div class="metric-label">${c.label}${c.live ? '<span class="live-tag"><span class="onchain-live-dot" aria-hidden="true"></span>Live</span>' : ''}</div>
       <div class="metric-val">${c.val}</div>
-      <div class="metric-sub">${c.sub}</div>
+      <div class="metric-sub${c.live ? ' pos' : ''}">${c.sub}</div>
     </div>`).join('');
 }
 
@@ -200,10 +239,10 @@ function renderCharts(historyData, recentTxns, nodeData) {
   });
   const mixEntries = Object.entries(mixCounts).sort((a, b) => b[1] - a[1]);
   // One accent on the largest slice, neutral steps for the rest
-  const mixAccent = isDark() ? '#6EA8E8' : '#185FA5';
+  const mixAccent = cssVar('--accent');
   const mixNeutrals = isDark()
-    ? ['#A3A9B8', '#7A8296', '#4B5565', '#3A4152', '#2A2F3E', '#232838', '#1A1E28']
-    : ['#6B7487', '#9AA3B5', '#B8C0D0', '#CBD2DF', '#D8DEE8', '#E2E7F0', '#ECEFF4'];
+    ? [cssVar('--text-secondary'), cssVar('--text-tertiary'), '#4B5565', '#3A4152', '#2A2F3E', '#232838', '#1A1E28']
+    : [cssVar('--text-tertiary'), '#9AA3B5', '#B8C0D0', '#CBD2DF', '#D8DEE8', '#E2E7F0', '#ECEFF4'];
   const mixColors = mixEntries.map((_, i) => i === 0 ? mixAccent : mixNeutrals[(i - 1) % mixNeutrals.length]);
 
   if (rwChart) rwChart.destroy();
@@ -230,6 +269,8 @@ function renderCharts(historyData, recentTxns, nodeData) {
 
   if (storageChart) storageChart.destroy();
   const isRealStorage = buckets.length > 0;
+  const storageEmpty = document.getElementById('storageChartEmpty');
+  if (storageEmpty) storageEmpty.style.display = isRealStorage ? 'none' : '';
   storageChart = new Chart(document.getElementById('storageChart'), {
     type: 'line',
     data: {
@@ -237,7 +278,7 @@ function renderCharts(historyData, recentTxns, nodeData) {
       datasets: [{
         label: 'Writes / 10s',
         data:  svals,
-        borderColor: isDark() ? '#6EA8E8' : '#185FA5', backgroundColor: isDark() ? 'rgba(110,168,232,0.12)' : 'rgba(24,95,165,0.08)',
+        borderColor: cssVar('--accent'), backgroundColor: withAlpha(cssVar('--accent'), 0.1),
         borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: true
       }]
     },
@@ -246,7 +287,7 @@ function renderCharts(historyData, recentTxns, nodeData) {
       plugins: {
         legend: { display: false },
         title: isRealStorage
-          ? { display: true, text: '● Live', color: '#1D9E75', font: { size: 10 }, padding: { bottom: 4 } }
+          ? { display: true, text: 'Live', color: cssVar('--green-text'), font: { size: 11 }, padding: { bottom: 4 } }
           : { display: false }
       },
       scales: {
@@ -271,14 +312,14 @@ function renderCharts(historyData, recentTxns, nodeData) {
     type: 'doughnut',
     data: {
       labels: ['Online', 'Syncing', 'Offline'],
-      datasets: [{ data: [on, sy, of], backgroundColor: ['#1D9E75', '#BA7517', '#A32D2D'], borderWidth: 0 }]
+      datasets: [{ data: [on, sy, of], backgroundColor: [cssVar('--green'), cssVar('--yellow'), cssVar('--red')], borderWidth: 0 }]
     },
     options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
   });
   document.getElementById('nodeLegend').innerHTML = [
-    { c: '#1D9E75', l: 'Online',  n: on },
-    { c: '#BA7517', l: 'Syncing', n: sy },
-    { c: '#A32D2D', l: 'Offline', n: of },
+    { c: cssVar('--green'),  l: 'Online',  n: on },
+    { c: cssVar('--yellow'), l: 'Syncing', n: sy },
+    { c: cssVar('--red'),    l: 'Offline', n: of },
   ].map(x => `<span><span class="legend-sq-box" style="background:${x.c};display:inline-block"></span>${x.l} ${x.n}</span>`).join('');
 }
 
@@ -302,7 +343,7 @@ function renderNodes(liveNodes) {
     const cls = n.status === 'online' ? 'on' : n.status === 'syncing' ? 'syn' : 'off';
     const addrLabel = n.address && n.address.startsWith('0x') ? shortAddr(n.address) : n.name || n.address;
     return `<div class="node-card node-card-clickable" onclick="openNodeModal(${i})" tabindex="0"
-                 onkeydown="if(event.key==='Enter'||event.key===' ')openNodeModal(${i})"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNodeModal(${i})}"
                  role="button" aria-label="View details for ${addrLabel}">
       <div class="node-name"><span class="dot dot-${cls}" aria-hidden="true"></span>${addrLabel}</div>
       <div class="node-meta">${n.region} · ${n.lat || '—'}ms avg</div>
@@ -339,12 +380,22 @@ function renderFeed(recentTxns) {
   }
   document.getElementById('eventFeed').innerHTML =
     `<p class="section-hd" style="margin-bottom:8px">
-       ${recentTxns?.length ? '● Live transactions' : 'Live events'}
+       ${recentTxns?.length ? 'Live transactions' : 'Live events'}
      </p>` + rows;
 }
 
 // ── Main refresh ──────────────────────────────────────────────
+let _trackerRefreshing = false;
+
 async function refreshTracker() {
+  if (_trackerRefreshing) return; // overlap guard — auto-refresh must not stack
+  _trackerRefreshing = true;
+  const refreshBtn = document.getElementById('trackerRefreshBtn');
+  if (refreshBtn) {
+    refreshBtn.disabled = true;
+    refreshBtn.innerHTML = '<i class="ti ti-loader" aria-hidden="true"></i> Refresh';
+  }
+  try {
   const health = await tryFetch(`${API}/health`);
   const serverUp = !!health?.ok;
   setLiveBadge(serverUp);
@@ -375,13 +426,31 @@ async function refreshTracker() {
 
   const note = document.getElementById('tracker-note');
   if (note) {
-    note.textContent = serverUp
-      ? `✅ Live data from shelbynet — last updated ${new Date().toLocaleTimeString()}`
-      : `⚠️ API unavailable — live data could not be loaded.`;
+    note.innerHTML = serverUp
+      ? `<i class="ti ti-check" aria-hidden="true"></i> Live data from shelbynet — last updated ${new Date().toLocaleTimeString()}`
+      : `<i class="ti ti-alert-triangle" aria-hidden="true"></i> API unavailable — live data could not be loaded.`;
+  }
+  } finally {
+    _trackerRefreshing = false;
+    if (refreshBtn) {
+      refreshBtn.disabled = false;
+      refreshBtn.innerHTML = '<i class="ti ti-refresh" aria-hidden="true"></i> Refresh';
+    }
   }
 }
 
 // ── ROI Calculator ────────────────────────────────────────────
+// Number input → slider sync (on change, so typing isn't fought)
+function roiNumChanged(id) {
+  const num = document.getElementById(id + '-num');
+  const slider = document.getElementById(id);
+  if (!num || !slider) return;
+  const v = parseFloat(num.value);
+  if (isNaN(v)) { num.value = slider.value; return; }
+  slider.value = Math.min(parseFloat(slider.max), Math.max(parseFloat(slider.min), v));
+  calcROI();
+}
+
 function calcROI() {
   const tb    = +document.getElementById('storage-tb').value;
   const bw    = +document.getElementById('bandwidth').value;
@@ -390,12 +459,17 @@ function calcROI() {
   const util  = +document.getElementById('util-rate').value / 100;
   const hw    = +document.getElementById('hw-cost').value;
 
-  document.getElementById('storage-tb-out').textContent = tb + ' TB';
-  document.getElementById('bandwidth-out').textContent  = bw + ' Gbps';
-  document.getElementById('stake-out').textContent      = stake.toLocaleString() + ' APT';
-  document.getElementById('apt-price-out').textContent  = '$' + apt;
-  document.getElementById('util-rate-out').textContent  = Math.round(util * 100) + '%';
-  document.getElementById('hw-cost-out').textContent    = '$' + hw;
+  // Slider → number input sync (skip the field being edited)
+  const syncNum = (id, v) => {
+    const el = document.getElementById(id + '-num');
+    if (el && document.activeElement !== el) el.value = v;
+  };
+  syncNum('storage-tb', tb);
+  syncNum('bandwidth', bw);
+  syncNum('stake', stake);
+  syncNum('apt-price', apt);
+  syncNum('util-rate', Math.round(util * 100));
+  syncNum('hw-cost', hw);
 
   const monthly  = Math.round(tb * 4.2 * util + bw * 12 * util * 0.3 + (stake * apt * 0.08 / 12));
   const profit   = monthly - hw;
@@ -413,7 +487,7 @@ function calcROI() {
 
   const { text: tc, grid: gc } = chartColors();
   const months     = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const cumulative = months.map((_, i) => Math.max(0, profit * (i + 1)));
+  const cumulative = months.map((_, i) => profit * (i + 1));
 
   if (roiChart) roiChart.destroy();
   roiChart = new Chart(document.getElementById('roiChart'), {
@@ -423,7 +497,7 @@ function calcROI() {
       datasets: [{
         label: 'Cumulative profit',
         data: cumulative,
-        backgroundColor: cumulative.map(v => v >= 0 ? 'rgba(29,158,117,0.7)' : 'rgba(163,45,45,0.7)'),
+        backgroundColor: cumulative.map(v => v >= 0 ? withAlpha(cssVar('--green'), 0.7) : withAlpha(cssVar('--red'), 0.7)),
         borderRadius: 3,
       }]
     },
@@ -487,16 +561,20 @@ function getPetraProvider() {
   return window.aptos || window.petra || null;
 }
 
+// ── Inline wallet message (replaces alert()) ──────────────────
+function showWalletMsg(msg) {
+  const el = document.getElementById('wallet-connect-msg');
+  if (!el) return;
+  if (!msg) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.innerHTML = `<i class="ti ti-alert-circle" aria-hidden="true"></i><span>${msg}</span>`;
+  el.style.display = '';
+}
+
 // ── Connect via Petra wallet extension ───────────────────────
 async function connectPetra() {
   const provider = getPetraProvider();
   if (!provider) {
-    alert(
-      'Petra wallet extension not found.\n\n' +
-      '1. Install Petra from petra.app\n' +
-      '2. Create or unlock your wallet\n' +
-      '3. Refresh this page and try again.'
-    );
+    showWalletMsg('Petra wallet extension not found. Install Petra from petra.app, create or unlock your wallet, then refresh this page and try again.');
     return;
   }
   const card = document.getElementById('petraCard');
@@ -515,7 +593,7 @@ async function connectPetra() {
     // User rejected or extension error
     const msg = err?.message || String(err);
     if (!msg.toLowerCase().includes('reject') && !msg.toLowerCase().includes('cancel')) {
-      alert('Could not connect Petra: ' + msg);
+      showWalletMsg('Could not connect Petra. Check the extension is unlocked, then try again.');
     }
     card.style.opacity = '1';
   }
@@ -524,12 +602,7 @@ async function connectPetra() {
 // ── Connect via Martian wallet extension ─────────────────────
 async function connectMartian() {
   if (!window.martian) {
-    alert(
-      'Martian wallet extension not found.\n\n' +
-      '1. Install Martian from martianwallet.xyz\n' +
-      '2. Create or unlock your wallet\n' +
-      '3. Refresh this page and try again.'
-    );
+    showWalletMsg('Martian wallet extension not found. Install Martian from martianwallet.xyz, create or unlock your wallet, then refresh this page and try again.');
     return;
   }
   const card = document.getElementById('martianCard');
@@ -546,7 +619,7 @@ async function connectMartian() {
   } catch (err) {
     const msg = err?.message || String(err);
     if (!msg.toLowerCase().includes('reject') && !msg.toLowerCase().includes('cancel')) {
-      alert('Could not connect Martian: ' + msg);
+      showWalletMsg('Could not connect Martian. Check the extension is unlocked, then try again.');
     }
     card.style.opacity = '1';
   }
@@ -575,9 +648,9 @@ async function setConnectedWallet(address) {
     btn.style.display = 'flex';
   }
 
-  // Switch to wallet page
+  // Switch to wallet page (showPage loads wallet data)
+  showWalletMsg('');
   showPage('wallet', document.getElementById('walletNavItem'));
-  loadWalletPage();
 }
 
 // ── Disconnect ────────────────────────────────────────────────
@@ -728,10 +801,10 @@ function renderWalletStats(data, live) {
   ];
 
   document.getElementById('walletMetrics').innerHTML = metrics.map(m => `
-    <div class="metric" title="${m.live ? '✅ Live on-chain data' : '⚠️ Not available via public API'}">
-      <div class="metric-label">${m.label} ${m.live ? '<span style="color:var(--green);font-size:9px">●LIVE</span>' : ''}</div>
+    <div class="metric" title="${m.live ? 'Live on-chain data' : 'Not available via public API'}">
+      <div class="metric-label">${m.label}${m.live ? '<span class="live-tag"><span class="onchain-live-dot" aria-hidden="true"></span>Live</span>' : ''}</div>
       <div class="metric-val">${m.val}</div>
-      <div class="metric-sub">${m.sub}</div>
+      <div class="metric-sub${m.live ? ' pos' : ''}">${m.sub}</div>
     </div>`).join('');
 
   // Activity bar chart
@@ -750,7 +823,7 @@ function renderWalletStats(data, live) {
       datasets: [{
         label: 'Blobs registered',
         data: histVals,
-        backgroundColor: isDark() ? 'rgba(110,168,232,0.6)' : 'rgba(24,95,165,0.55)',
+        backgroundColor: withAlpha(cssVar('--accent'), 0.6),
         borderRadius: 3,
       }]
     },
@@ -767,10 +840,10 @@ function renderWalletStats(data, live) {
   // Tx type donut
   const breakdown = data.txBreakdown || {};
   const txTypes = [
-    { label: 'Register blob', val: breakdown.register_blob || 0, color: '#185FA5' },
-    { label: 'Audit',         val: breakdown.audit_blob   || 0, color: '#8A93A6' },
-    { label: 'Delete',        val: breakdown.delete_blob  || 0, color: '#A32D2D' },
-    { label: 'Other',         val: breakdown.other        || 0, color: '#C3CAD6' },
+    { label: 'Register blob', val: breakdown.register_blob || 0, color: cssVar('--accent') },
+    { label: 'Audit',         val: breakdown.audit_blob   || 0, color: cssVar('--text-tertiary') },
+    { label: 'Delete',        val: breakdown.delete_blob  || 0, color: cssVar('--red') },
+    { label: 'Other',         val: breakdown.other        || 0, color: cssVar('--text-secondary') },
   ].filter(t => t.val > 0);
 
   if (walletTxChart) walletTxChart.destroy();
@@ -802,7 +875,7 @@ function renderWalletStats(data, live) {
             <span class="feed-node" style="margin-left:4px">gas: ${t.gasUsed != null ? t.gasUsed.toLocaleString() : '—'}</span>
           </span>
           <span class="feed-time" style="display:flex;align-items:center;gap:4px">
-            ${t.success ? '<span style="color:var(--green)">✓</span>' : '<span style="color:var(--red)">✗</span>'}
+            ${t.success ? '<i class="ti ti-check" style="color:var(--green-text)" aria-hidden="true"></i>' : '<i class="ti ti-x" style="color:var(--red)" aria-hidden="true"></i>'}
             ${secsAgo(Math.max(ago, 1))}
           </span>
         </div>`;
@@ -812,8 +885,25 @@ function renderWalletStats(data, live) {
   const noteEl = document.getElementById('wallet-note-text');
   if (noteEl) {
     noteEl.textContent = live
-      ? `✅ Live data from shelbynet indexer — last updated ${new Date().toLocaleTimeString()}`
-      : `⚠️ API unavailable — data could not be loaded`;
+      ? `Live data from shelbynet indexer — last updated ${new Date().toLocaleTimeString()}`
+      : `API unavailable — data could not be loaded`;
+  }
+}
+
+// ── Live GitHub stars/forks for Learn page repo cards ────────
+// Unauthenticated api.github.com; any failure leaves the honest "—".
+async function fetchRepoStats() {
+  const repos = [
+    ['shelby/shelby-quickstart', 'gh-stars-quickstart', 'gh-forks-quickstart'],
+    ['shelby/examples', 'gh-stars-examples', 'gh-forks-examples'],
+  ];
+  for (const [repo, starsId, forksId] of repos) {
+    const data = await tryFetch(`https://api.github.com/repos/${repo}`);
+    if (!data) continue;
+    const stars = document.getElementById(starsId);
+    const forks = document.getElementById(forksId);
+    if (stars && typeof data.stargazers_count === 'number') stars.textContent = data.stargazers_count.toLocaleString();
+    if (forks && typeof data.forks_count === 'number') forks.textContent = data.forks_count.toLocaleString();
   }
 }
 
@@ -825,9 +915,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const footnote = document.querySelector('#page-tracker .footnote');
   if (footnote) footnote.id = 'tracker-note';
-
-  const badge = document.querySelector('#page-tracker .badge');
-  if (badge) badge.id = 'tracker-badge';
 
   // Restore wallet from session
   try {
@@ -845,6 +932,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Refresh APT price every 60 seconds
   _aptFetchTimer = setInterval(fetchAptPrice, 60_000);
 
+  // Restore page from URL hash (no focus steal on first load)
+  const startPage = location.hash.slice(1);
+  if (PAGES.includes(startPage) && startPage !== 'tracker') {
+    showPage(startPage, navBtnFor(startPage), false);
+  }
+
+  fetchRepoStats();
   refreshTracker();
 
   setInterval(() => {
@@ -859,6 +953,17 @@ document.addEventListener('DOMContentLoaded', () => {
 // ════════════════════════════════════════════════════════════════
 
 let nodeLatencyChart, nodeUptimeChart, nodeChunksChart;
+
+// ── Modal focus helpers ───────────────────────────────────────
+let _lastFocus = null;
+function focusModal(backdropId) {
+  _lastFocus = document.activeElement;
+  document.querySelector('#' + backdropId + ' .node-modal-close')?.focus();
+}
+function restoreFocus() {
+  if (_lastFocus && document.contains(_lastFocus)) _lastFocus.focus();
+  _lastFocus = null;
+}
 
 // ── Open modal for node at index i ───────────────────────────
 async function openNodeModal(i) {
@@ -882,22 +987,26 @@ async function openNodeModal(i) {
   document.getElementById('node-modal-backdrop').style.display = 'flex';
   document.getElementById('nodeModalLoading').style.display    = '';
   document.getElementById('nodeModalContent').style.display    = 'none';
+  document.getElementById('nodeModalUnavailable').style.display = 'none';
   document.body.style.overflow = 'hidden';
+  focusModal('node-modal-backdrop');
 
-  // Fetch live data or fall back to simulated
+  // Fetch live data — no simulated fallback, ever
   let data = null;
-  let live = false;
   const health = await tryFetch(`${API}/health`);
   if (health?.ok) {
     const result = await tryFetch(`${API}/nodes/${encodeURIComponent(fullId)}`);
-    if (result?.ok) { data = result.data; live = true; }
+    if (result?.ok) data = result.data;
   }
-  if (!data) data = generateSimulatedNodeData(node);
 
   // Render
   document.getElementById('nodeModalLoading').style.display = 'none';
+  if (!data) {
+    document.getElementById('nodeModalUnavailable').style.display = '';
+    return;
+  }
   document.getElementById('nodeModalContent').style.display = '';
-  renderNodeModal(data, node, live);
+  renderNodeModal(data, node);
 }
 
 // ── Close modal ───────────────────────────────────────────────
@@ -905,6 +1014,7 @@ function closeNodeModal(event) {
   if (event && event.target !== document.getElementById('node-modal-backdrop')) return;
   document.getElementById('node-modal-backdrop').style.display = 'none';
   document.body.style.overflow = '';
+  restoreFocus();
   if (nodeLatencyChart) { nodeLatencyChart.destroy(); nodeLatencyChart = null; }
   if (nodeUptimeChart)  { nodeUptimeChart.destroy();  nodeUptimeChart  = null; }
   if (nodeChunksChart)  { nodeChunksChart.destroy();  nodeChunksChart  = null; }
@@ -915,68 +1025,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeNodeModal({ target: document.getElementById('node-modal-backdrop') });
 });
 
-// ── Simulated node detail data ────────────────────────────────
-function generateSimulatedNodeData(node) {
-  const baseLatency = node.lat || rnd(20, 80);
-  const isOffline   = node.status === 'offline';
-  const isSyncing   = node.status === 'syncing';
-
-  // 24h latency (hourly)
-  const latencyHistory = Array.from({ length: 24 }, (_, i) => {
-    if (isOffline && i < 6) return null;
-    return Math.max(5, baseLatency + rnd(-15, 20) + (isSyncing ? rnd(0, 30) : 0));
-  });
-
-  // 30d uptime (daily %)
-  const uptimeHistory = Array.from({ length: 30 }, (_, i) => {
-    if (isOffline && i > 26) return rnd(0, 40);
-    if (isSyncing) return rnd(75, 95);
-    return rnd(96, 100);
-  });
-
-  // 14d chunk count
-  let baseChunks = rnd(800, 2400);
-  const chunkHistory = Array.from({ length: 14 }, () => {
-    baseChunks += rnd(-20, 60);
-    return Math.max(0, baseChunks);
-  });
-
-  // Audit results (last 10)
-  const auditResults = Array.from({ length: 10 }, (_, i) => {
-    const passed = isOffline ? (i > 3) : (Math.random() > (isSyncing ? 0.15 : 0.03));
-    const ago    = (i + 1) * rnd(18, 35) * 60;
-    return {
-      passed,
-      challengeId: '0x' + Array.from({ length: 8 }, () => Math.floor(Math.random() * 16).toString(16)).join(''),
-      timestamp:   new Date(Date.now() - ago * 1000).toISOString(),
-      responseMs:  passed ? rnd(40, 220) : null,
-      chunkId:     rnd(100, 9999),
-    };
-  });
-
-  const passCount   = auditResults.filter(a => a.passed).length;
-  const uptimeAvg   = Math.round(uptimeHistory.reduce((s, v) => s + v, 0) / uptimeHistory.length);
-  const latencyAvg  = Math.round(latencyHistory.filter(Boolean).reduce((s, v) => s + v, 0) / latencyHistory.filter(Boolean).length);
-  const totalChunks = chunkHistory[chunkHistory.length - 1];
-
-  return {
-    uptime30d:      uptimeAvg,
-    latencyAvgMs:   latencyAvg,
-    latencyP99Ms:   latencyAvg + rnd(30, 90),
-    totalChunks,
-    auditPassRate:  Math.round((passCount / auditResults.length) * 100),
-    stakedApt:      node.stake || rnd(500, 5000),
-    joinedDaysAgo:  rnd(10, 180),
-    softwareVersion:'v0.8.' + rnd(1, 9),
-    latencyHistory,
-    uptimeHistory,
-    chunkHistory,
-    auditResults,
-  };
-}
-
 // ── Render modal content ──────────────────────────────────────
-function renderNodeModal(data, node, live) {
+function renderNodeModal(data, node) {
   const { text: tc, grid: gc } = chartColors();
 
   // ── Stat pills ──────────────────────────────────────────────
@@ -1012,8 +1062,8 @@ function renderNodeModal(data, node, live) {
       datasets: [{
         label: 'Latency (ms)',
         data: data.latencyHistory,
-        borderColor: isDark() ? '#6EA8E8' : '#185FA5',
-        backgroundColor: isDark() ? 'rgba(110,168,232,0.10)' : 'rgba(24,95,165,0.08)',
+        borderColor: cssVar('--accent'),
+        backgroundColor: withAlpha(cssVar('--accent'), 0.1),
         borderWidth: 1.5,
         pointRadius: 0,
         tension: 0.35,
@@ -1046,7 +1096,7 @@ function renderNodeModal(data, node, live) {
         label: 'Uptime %',
         data: data.uptimeHistory,
         backgroundColor: data.uptimeHistory.map(v =>
-          v >= 95 ? 'rgba(29,158,117,0.7)' : v >= 80 ? 'rgba(186,117,23,0.7)' : 'rgba(163,45,45,0.7)'
+          v >= 95 ? withAlpha(cssVar('--green'), 0.7) : v >= 80 ? withAlpha(cssVar('--yellow'), 0.7) : withAlpha(cssVar('--red'), 0.7)
         ),
         borderRadius: 2,
         barPercentage: 0.85,
@@ -1076,8 +1126,8 @@ function renderNodeModal(data, node, live) {
       datasets: [{
         label: 'Chunks',
         data: data.chunkHistory,
-        borderColor: isDark() ? '#6EA8E8' : '#185FA5',
-        backgroundColor: isDark() ? 'rgba(110,168,232,0.12)' : 'rgba(24,95,165,0.08)',
+        borderColor: cssVar('--accent'),
+        backgroundColor: withAlpha(cssVar('--accent'), 0.1),
         borderWidth: 1.5,
         pointRadius: 0,
         tension: 0.3,
@@ -1107,17 +1157,16 @@ function renderNodeModal(data, node, live) {
       </span>
       <span class="feed-time" style="display:flex;align-items:center;gap:4px">
         ${a.passed
-          ? '<span style="background:var(--green-light);color:var(--green-text);padding:1px 6px;border-radius:99px;font-size:10px;font-weight:500">pass</span>'
-          : '<span style="background:var(--red-light);color:var(--red);padding:1px 6px;border-radius:99px;font-size:10px;font-weight:500">fail</span>'}
+          ? '<span style="background:var(--green-light);color:var(--green-text);padding:1px 6px;border-radius:99px;font-size:11px;font-weight:500">pass</span>'
+          : '<span style="background:var(--red-light);color:var(--text-primary);padding:1px 6px;border-radius:99px;font-size:11px;font-weight:500">fail</span>'}
         ${secsAgo(Math.max(ago, 1))}
       </span>
     </div>`;
   }).join('');
 
   // ── Note ─────────────────────────────────────────────────────
-  document.getElementById('nodeModalNoteText').textContent = live
-    ? `✅ Live on-chain data — last updated ${new Date().toLocaleTimeString()}`
-    : '⚠️ Live node data is unavailable — no provider registry is published on-chain';
+  document.getElementById('nodeModalNoteText').textContent =
+    `Live on-chain data — last updated ${new Date().toLocaleTimeString()}`;
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -1133,29 +1182,39 @@ const ALERT_METRICS = [
 function openAlertsModal() {
   document.getElementById('alerts-modal-backdrop').style.display = 'flex';
   document.body.style.overflow = 'hidden';
+  focusModal('alerts-modal-backdrop');
   renderAlertsList();
 }
 function closeAlertsModal(event) {
   if (event && event.target !== document.getElementById('alerts-modal-backdrop')) return;
   document.getElementById('alerts-modal-backdrop').style.display = 'none';
   document.body.style.overflow = '';
+  restoreFocus();
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeAlertsModal({ target: document.getElementById('alerts-modal-backdrop') });
-    closeUploadModal({ target: document.getElementById('upload-modal-backdrop') });
   }
 });
+
+// ── Inline alerts message (replaces alert()) ──────────────────
+function showAlertsMsg(msg) {
+  const el = document.getElementById('alerts-msg');
+  if (!el) return;
+  if (!msg) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.innerHTML = `<i class="ti ti-alert-circle" aria-hidden="true"></i><span>${msg}</span>`;
+  el.style.display = '';
+}
 
 // ── Request browser notification permission ───────────────────
 async function requestNotifyPermission() {
   if (!('Notification' in window)) {
-    alert('Your browser does not support desktop notifications.');
+    showAlertsMsg('Your browser does not support desktop notifications.');
     return false;
   }
   if (Notification.permission === 'granted') { _alertsEnabled = true; return true; }
   if (Notification.permission === 'denied')  {
-    alert('Notifications are blocked. Enable them in your browser settings for this site.');
+    showAlertsMsg('Notifications are blocked. Enable them in your browser settings for this site.');
     return false;
   }
   const perm = await Notification.requestPermission();
@@ -1168,7 +1227,12 @@ async function addAlert() {
   const metric    = document.getElementById('alert-metric').value;
   const operator  = document.getElementById('alert-operator').value;
   const threshold = parseFloat(document.getElementById('alert-threshold').value);
-  if (isNaN(threshold)) { document.getElementById('alert-threshold').focus(); return; }
+  if (isNaN(threshold)) {
+    showAlertsMsg('Enter a numeric threshold to add an alert.');
+    document.getElementById('alert-threshold').focus();
+    return;
+  }
+  showAlertsMsg('');
 
   const granted = await requestNotifyPermission();
   if (!granted) return;
@@ -1230,7 +1294,7 @@ function checkAlerts(values) {
 
 function fireNotification(alert, currentVal) {
   if (Notification.permission !== 'granted') return;
-  const title = `⚠️ Shelby Hub Alert`;
+  const title = 'Shelby Hub Alert';
   const body  = `${alert.label} is ${currentVal} (threshold: ${alert.operator} ${alert.threshold})`;
   const n = new Notification(title, { body, icon: 'https://avatars.githubusercontent.com/u/219037914?s=64&v=4' });
   n.onclick = () => { window.focus(); n.close(); };
@@ -1287,7 +1351,7 @@ function renderAlertsList() {
           ${a.label} ${a.operator} ${a.threshold.toLocaleString()}
         </div>
         <div class="alert-item-meta">
-          ${a.triggered ? '🔴 Currently firing' : '✅ OK'}
+          ${a.triggered ? '<i class="ti ti-alert-circle" style="color:var(--red)" aria-hidden="true"></i> Currently firing' : '<i class="ti ti-check" style="color:var(--green-text)" aria-hidden="true"></i> OK'}
           · created ${new Date(a.createdAt).toLocaleDateString()}
           ${a.lastNotified ? `· last fired ${secsAgo(Math.round((Date.now() - a.lastNotified) / 1000))}` : ''}
         </div>
@@ -1312,18 +1376,6 @@ function onAlertMetricChange() {
 // ════════════════════════════════════════════════════════════════
 
 let _uploadFile = null;
-let _uploadChart = null;
-
-function openUploadModal() {
-  document.getElementById('upload-modal-backdrop').style.display = 'flex';
-  document.body.style.overflow = 'hidden';
-  resetUploadState();
-}
-function closeUploadModal(event) {
-  if (event && event.target !== document.getElementById('upload-modal-backdrop')) return;
-  document.getElementById('upload-modal-backdrop').style.display = 'none';
-  document.body.style.overflow = '';
-}
 
 function resetUploadState() {
   _uploadFile = null;
@@ -1361,7 +1413,7 @@ function onFileInputChange(e) {
 }
 function setUploadFile(file) {
   if (file.size > 10 * 1024 * 1024) {
-    alert('File is too large. Maximum size is 10 MB.');
+    showUploadError('File is too large. Maximum size is 10 MB.');
     return;
   }
   _uploadFile = file;
@@ -1377,33 +1429,15 @@ function setUploadFile(file) {
 }
 
 // ── Submit upload ─────────────────────────────────────────────
+// Calls the API and shows its real response inline. No staged
+// progress steps — the indeterminate bar only means "waiting".
 async function submitUpload() {
   if (!_uploadFile) return;
 
   document.getElementById('upload-panel').style.display = 'none';
   document.getElementById('upload-progress-panel').style.display = '';
   document.getElementById('upload-result-panel').style.display = 'none';
-
-  // Animated progress steps
-  const steps = [
-    { pct: 10, label: 'Reading file…' },
-    { pct: 25, label: 'Connecting to Shelby RPC…' },
-    { pct: 45, label: 'Applying Clay erasure coding…' },
-    { pct: 65, label: 'Distributing chunks to SP nodes…' },
-    { pct: 80, label: 'Waiting for on-chain confirmation…' },
-    { pct: 95, label: 'Finalising blob registration…' },
-  ];
-
-  const setProgress = (pct, label) => {
-    const bar = document.getElementById('upload-progress-bar');
-    const lbl = document.getElementById('upload-progress-label');
-    const pctEl = document.getElementById('upload-progress-pct');
-    if (bar) bar.style.width = pct + '%';
-    if (lbl) lbl.textContent = label;
-    if (pctEl) pctEl.textContent = pct + '%';
-  };
-
-  setProgress(0, 'Preparing…');
+  document.getElementById('upload-progress-label').textContent = 'Uploading ' + _uploadFile.name + '…';
 
   // Read file as base64
   let fileData = null;
@@ -1419,57 +1453,50 @@ async function submitUpload() {
     return;
   }
 
-  // Animate through steps while API call runs
-  let stepIdx = 0;
-  const stepTimer = setInterval(() => {
-    if (stepIdx < steps.length) {
-      setProgress(steps[stepIdx].pct, steps[stepIdx].label);
-      stepIdx++;
-    }
-  }, 600);
-
-  // Try real API upload (unavailable uploads show an error — no fake result)
+  // Real API call — the hosted dashboard honestly returns 501 today
   let result = null;
-  let live    = false;
-
-  const health = await tryFetch(`${API}/health`);
-  if (health?.ok) {
-    try {
-      const resp = await fetch(`${API}/upload`, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName:    _uploadFile.name,
-          fileType:    _uploadFile.type || 'application/octet-stream',
-          fileSizeBytes: _uploadFile.size,
-          data:        fileData,
-        }),
-      });
-      const json = await resp.json();
-      if (json.ok) { result = json.data; live = true; }
-    } catch (_) {}
+  let errorMsg = 'Uploads are unavailable on the hosted dashboard.';
+  try {
+    const resp = await fetch(`${API}/upload`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fileName:    _uploadFile.name,
+        fileType:    _uploadFile.type || 'application/octet-stream',
+        fileSizeBytes: _uploadFile.size,
+        data:        fileData,
+      }),
+    });
+    const json = await resp.json();
+    if (json.ok) result = json.data;
+    else if (json.error) errorMsg = json.error;
+  } catch (_) {
+    errorMsg = 'Could not reach the server. Try again in a moment.';
   }
 
-  clearInterval(stepTimer);
-  setProgress(100, 'Done!');
-  await new Promise(r => setTimeout(r, 400));
-
-  if (!live) {
-    showUploadError('Uploads are unavailable on the hosted dashboard — the Shelby SDK is no longer published on npm, so files cannot be stored from here.');
+  if (!result) {
+    showUploadError(errorMsg);
     return;
   }
 
-  showUploadResult(result, live);
+  showUploadResult(result);
 }
 
 function showUploadError(msg) {
   document.getElementById('upload-progress-panel').style.display = 'none';
   document.getElementById('upload-panel').style.display = '';
-  document.getElementById('upload-result-panel').style.display = 'none';
-  alert('Upload failed: ' + msg);
+  document.getElementById('upload-result-panel').style.display = '';
+  document.getElementById('upload-result-content').innerHTML = `
+    <div style="background:var(--red-light);border-radius:var(--radius-md);padding:14px;margin-top:4px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <i class="ti ti-alert-circle" style="color:var(--red);font-size:20px" aria-hidden="true"></i>
+        <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Upload unavailable</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-secondary)">${msg}</div>
+    </div>`;
 }
 
-function showUploadResult(result, live) {
+function showUploadResult(result) {
   document.getElementById('upload-progress-panel').style.display = 'none';
   document.getElementById('upload-result-panel').style.display = '';
 
@@ -1478,10 +1505,10 @@ function showUploadResult(result, live) {
     <div style="text-align:center;margin-bottom:20px">
       <i class="ti ti-circle-check" style="font-size:40px;color:var(--green);display:block;margin-bottom:10px" aria-hidden="true"></i>
       <div style="font-size:16px;font-weight:500;color:var(--text-primary);margin-bottom:4px">
-        ${live ? 'Blob stored on Shelby!' : 'Simulated upload complete'}
+        Blob stored on Shelby
       </div>
       <div style="font-size:12px;color:var(--text-secondary)">
-        ${live ? '✅ Real on-chain registration' : '⚠️ Server offline — simulated result'}
+        Real on-chain registration
       </div>
     </div>
 
@@ -1513,124 +1540,13 @@ function showUploadResult(result, live) {
     </div>
 
     <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-      ${live ? `<a href="${explorerUrl}" target="_blank" rel="noopener" class="wallet-connect-btn wallet-connect-btn-blue" style="text-decoration:none;flex:1;min-width:140px">
+      <a href="${explorerUrl}" target="_blank" rel="noopener" class="wallet-connect-btn wallet-connect-btn-blue" style="text-decoration:none;flex:1;min-width:140px">
         <i class="ti ti-external-link" aria-hidden="true"></i> View on Explorer
-      </a>` : ''}
+      </a>
       <button class="wallet-connect-btn" onclick="resetUploadState(); document.getElementById('upload-panel').style.display=''"
               style="background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border);flex:1;min-width:120px">
         <i class="ti ti-upload" aria-hidden="true"></i> Upload another
       </button>
-    </div>`;
-}
-
-// ── Upload modal (tracker quick-access) — mirrors page upload ─
-let _uploadFile2 = null;
-
-function onDropzoneDragOver2(e) { e.preventDefault(); document.getElementById('dropzone-modal').classList.add('dropzone-active'); }
-function onDropzoneDragLeave2() { document.getElementById('dropzone-modal').classList.remove('dropzone-active'); }
-function onDropzoneDrop2(e) {
-  e.preventDefault();
-  document.getElementById('dropzone-modal').classList.remove('dropzone-active');
-  const file = e.dataTransfer?.files?.[0];
-  if (file) setUploadFile2(file);
-}
-function onFileInputChange2(e) {
-  const file = e.target.files?.[0];
-  if (file) setUploadFile2(file);
-  e.target.value = '';
-}
-function setUploadFile2(file) {
-  if (file.size > 10 * 1024 * 1024) { alert('File is too large. Maximum 10 MB.'); return; }
-  _uploadFile2 = file;
-  const zone = document.getElementById('dropzone-modal');
-  zone.classList.add('dropzone-has-file');
-  document.getElementById('dropzone-modal-label').innerHTML = `
-    <i class="ti ti-file-check" style="font-size:28px;margin-bottom:8px;display:block;color:var(--green)" aria-hidden="true"></i>
-    <strong style="color:var(--text-primary)">${file.name}</strong><br>
-    <span style="font-size:11px;color:var(--text-secondary)">${fmtBytes(file.size)}</span>`;
-  document.getElementById('upload-modal-submit-btn').disabled = false;
-}
-
-async function submitUpload2() {
-  if (!_uploadFile2) return;
-  const steps = [
-    { pct: 15, label: 'Reading file…' },
-    { pct: 30, label: 'Connecting to Shelby RPC…' },
-    { pct: 50, label: 'Clay erasure coding…' },
-    { pct: 70, label: 'Distributing to SP nodes…' },
-    { pct: 88, label: 'On-chain confirmation…' },
-  ];
-  document.getElementById('upload-modal-submit-btn').disabled = true;
-  document.getElementById('upload-modal-progress').style.display = '';
-  document.getElementById('upload-modal-result').style.display = 'none';
-
-  const setP = (pct, label) => {
-    const b = document.getElementById('upload-modal-bar');
-    const l = document.getElementById('upload-modal-label');
-    const p = document.getElementById('upload-modal-pct');
-    if (b) b.style.width = pct + '%';
-    if (l) l.textContent = label;
-    if (p) p.textContent = pct + '%';
-  };
-  setP(0, 'Preparing…');
-
-  let fileData = null;
-  try {
-    fileData = await new Promise((res, rej) => {
-      const r = new FileReader();
-      r.onload  = () => res(r.result.split(',')[1]);
-      r.onerror = () => rej(new Error('Read failed'));
-      r.readAsDataURL(_uploadFile2);
-    });
-  } catch (err) { alert('Could not read file: ' + err.message); return; }
-
-  let stepIdx = 0;
-  const timer = setInterval(() => {
-    if (stepIdx < steps.length) { setP(steps[stepIdx].pct, steps[stepIdx].label); stepIdx++; }
-  }, 550);
-
-  let result = null, live = false;
-  const health = await tryFetch(`${API}/health`);
-  if (health?.ok) {
-    try {
-      const resp = await fetch(`${API}/upload`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: _uploadFile2.name, fileType: _uploadFile2.type || 'application/octet-stream', fileSizeBytes: _uploadFile2.size, data: fileData }),
-      });
-      const json = await resp.json();
-      if (json.ok) { result = json.data; live = true; }
-    } catch (_) {}
-  }
-  clearInterval(timer);
-  setP(100, 'Done!');
-  await new Promise(r => setTimeout(r, 350));
-
-  document.getElementById('upload-modal-progress').style.display = 'none';
-  const res = document.getElementById('upload-modal-result');
-  res.style.display = '';
-  if (!result) {
-    res.innerHTML = `
-    <div style="background:var(--red-light);border-radius:var(--radius-md);padding:14px;margin-top:4px">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
-        <i class="ti ti-alert-circle" style="color:var(--red);font-size:20px" aria-hidden="true"></i>
-        <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Upload unavailable</span>
-      </div>
-      <div style="font-size:11px;color:var(--text-secondary)">The Shelby SDK is no longer published on npm, so files cannot be stored from the hosted dashboard.</div>
-    </div>`;
-    document.getElementById('upload-modal-submit-btn').disabled = false;
-    return;
-  }
-  res.innerHTML = `
-    <div style="background:var(--green-light);border-radius:var(--radius-md);padding:14px;margin-top:4px">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-        <i class="ti ti-circle-check" style="color:var(--green);font-size:20px" aria-hidden="true"></i>
-        <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Stored on Shelby</span>
-      </div>
-      <div style="font-size:11px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px">
-        <div><strong>Blob ID:</strong> <span style="font-family:monospace">${result.blobId.slice(0,20)}…</span></div>
-        <div><strong>Chunks:</strong> ${result.chunks} · erasure ${result.erasureFactor} · ${result.spCount} SP nodes</div>
-      </div>
     </div>`;
 }
 
@@ -1663,7 +1579,7 @@ async function fetchAptPrice() {
 
 function applyAptPrice(price, change24h) {
   const slider  = document.getElementById('apt-price');
-  const display = document.getElementById('apt-price-out');
+  const numInput = document.getElementById('apt-price-num');
   const badge   = document.getElementById('apt-price-badge');
   const stale   = document.getElementById('apt-price-stale');
   const meta    = document.getElementById('apt-price-meta');
@@ -1682,7 +1598,7 @@ function applyAptPrice(price, change24h) {
   // Snap to 0.5-step precision
   const snapped = Math.round(price * 2) / 2;
   slider.value  = snapped;
-  if (display) display.textContent = '$' + snapped.toFixed(2);
+  if (numInput) numInput.value = snapped;
 
   // Show live badge, hide stale
   if (badge)  badge.style.display  = 'inline-flex';
@@ -1790,9 +1706,9 @@ function renderOnchainStats(stats, live) {
   // Update timestamp
   const ts = document.getElementById('onchainUpdated');
   if (ts) {
-    ts.textContent = live
-      ? `✅ Live · ${new Date().toLocaleTimeString()}`
-      : `⚠ API unavailable · ${new Date().toLocaleTimeString()}`;
+    ts.innerHTML = live
+      ? `<i class="ti ti-check" aria-hidden="true"></i> Live · ${new Date().toLocaleTimeString()}`
+      : `<i class="ti ti-alert-triangle" aria-hidden="true"></i> API unavailable · ${new Date().toLocaleTimeString()}`;
     ts.style.color = live ? 'var(--green-text)' : 'var(--yellow)';
   }
 

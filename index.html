@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shelby Hub — Protocol Dashboard</title>
   <meta name="description" content="Shelby protocol hub: testnet tracker, node ROI calculator, protocol docs, and developer profile." />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F7FA" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0D14" />
   <link rel="icon" href="https://avatars.githubusercontent.com/u/219037914?s=32&v=4" type="image/png" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
 
@@ -24,17 +28,17 @@
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
-      <button class="wallet-nav-btn" id="walletNavBtn" onclick="showPage('wallet', this); loadWalletPage()" style="display:none">
+      <button class="wallet-nav-btn" id="walletNavBtn" onclick="showPage('wallet', document.getElementById('walletNavItem'))" style="display:none">
         <span class="wallet-nav-addr" id="walletNavAddr"></span>
       </button>
-      <button class="refresh-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle theme" style="padding:7px 10px;border-radius:var(--radius-md)">
+      <button class="refresh-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle theme" style="padding:7px 10px;border-radius:var(--radius-md)">
         <i class="ti ti-moon" aria-hidden="true"></i>
       </button>
-      <button class="refresh-btn" onclick="openAlertsModal()" title="Alerts &amp; watchlist" style="padding:7px 10px;border-radius:var(--radius-md);position:relative">
+      <button class="refresh-btn" onclick="openAlertsModal()" title="Alerts &amp; watchlist" aria-label="Alerts and watchlist" style="padding:7px 10px;border-radius:var(--radius-md);position:relative">
         <i class="ti ti-bell" aria-hidden="true"></i>
-        <span id="alertNavBadge" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:9px;font-weight:600;border-radius:99px;width:16px;height:16px;align-items:center;justify-content:center">0</span>
+        <span id="alertNavBadge" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:11px;font-weight:600;border-radius:99px;width:18px;height:18px;align-items:center;justify-content:center">0</span>
       </button>
-      <button class="hamburger" onclick="toggleDrawer()" aria-label="Toggle navigation menu">
+      <button class="hamburger" id="hamburgerBtn" onclick="toggleDrawer()" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="drawer">
         <span></span><span></span><span></span>
       </button>
     </div>
@@ -44,23 +48,23 @@
     <div class="drawer-inner">
       <div class="drawer-label">Navigation</div>
       <div class="nav-items">
-        <button class="nav-item active" onclick="showPage('tracker', this)">
+        <button class="nav-item active" data-page="tracker" aria-current="page" onclick="showPage('tracker', this)">
           <i class="ti ti-chart-bar" aria-hidden="true"></i> Testnet tracker
         </button>
-        <button class="nav-item" onclick="showPage('calculator', this)">
+        <button class="nav-item" data-page="calculator" onclick="showPage('calculator', this)">
           <i class="ti ti-calculator" aria-hidden="true"></i> Node ROI calculator
         </button>
-        <button class="nav-item" onclick="showPage('learn', this)">
+        <button class="nav-item" data-page="learn" onclick="showPage('learn', this)">
           <i class="ti ti-book" aria-hidden="true"></i> Learn about Shelby
         </button>
-        <button class="nav-item" id="walletNavItem" onclick="showPage('wallet', this); loadWalletPage()">
+        <button class="nav-item" data-page="wallet" id="walletNavItem" onclick="showPage('wallet', this)">
           <i class="ti ti-wallet" aria-hidden="true"></i> My wallet
         </button>
-        <button class="nav-item" onclick="showPage('upload', this)">
+        <button class="nav-item" data-page="upload" onclick="showPage('upload', this)">
           <i class="ti ti-cloud-upload" aria-hidden="true"></i> Blob upload demo
         </button>
         <div class="nav-divider"></div>
-        <button class="nav-item" onclick="showPage('developer', this)">
+        <button class="nav-item" data-page="developer" onclick="showPage('developer', this)">
           <i class="ti ti-user-circle" aria-hidden="true"></i> About developer
         </button>
       </div>
@@ -72,17 +76,18 @@
     <div class="top-row">
       <div class="top-row-left">
         <span class="live-dot" aria-hidden="true"></span>
-        <span class="page-title">Testnet tracker</span>
+        <span class="page-title" tabindex="-1">Testnet tracker</span>
         <span class="badge">Early access</span>
+        <span class="badge" id="tracker-live-status"></span>
       </div>
       <div class="top-row-actions">
         <a class="refresh-btn" href="https://explorer.shelby.xyz/shelbynet" target="_blank" rel="noopener" style="text-decoration:none">
           <i class="ti ti-radar" aria-hidden="true"></i> Explorer
         </a>
-        <button class="refresh-btn" onclick="showPage('upload', document.querySelector('.nav-item[onclick*=upload]'))">
+        <button class="refresh-btn" onclick="showPage('upload', document.querySelector('.nav-item[data-page=upload]'))">
           <i class="ti ti-cloud-upload" aria-hidden="true"></i> Upload blob
         </button>
-        <button class="refresh-btn" onclick="refreshTracker()">
+        <button class="refresh-btn" id="trackerRefreshBtn" onclick="refreshTracker()">
           <i class="ti ti-refresh" aria-hidden="true"></i> Refresh
         </button>
       </div>
@@ -133,6 +138,7 @@
       <div class="card">
         <p class="section-hd" style="margin-bottom:10px">Write activity (live sample)</p>
         <div class="chart-wrap chart-wrap-lg"><canvas id="storageChart" role="img" aria-label="Line chart of Shelby writes per 10 seconds from the latest live sample">Live write activity.</canvas></div>
+        <p class="chart-empty" id="storageChartEmpty" style="display:none">No write activity in the current sample.</p>
       </div>
     </div>
 
@@ -156,7 +162,7 @@
   <div id="page-calculator" class="page">
     <div class="top-row">
       <div class="top-row-left">
-        <span class="page-title">Node ROI calculator</span>
+        <span class="page-title" tabindex="-1">Node ROI calculator</span>
         <span class="badge badge-blue">Estimate</span>
       </div>
     </div>
@@ -167,28 +173,28 @@
         <p class="section-hd">Your configuration</p>
         <div class="roi-form">
           <div class="roi-row">
-            <span class="roi-label">Storage capacity (TB)</span>
-            <div class="roi-input-row"><input type="range" min="1" max="200" value="10" step="1" id="storage-tb" oninput="calcROI()"><span class="roi-val" id="storage-tb-out">10 TB</span></div>
+            <label class="roi-label" for="storage-tb">Storage capacity (TB)</label>
+            <div class="roi-input-row"><input type="range" min="1" max="200" value="10" step="1" id="storage-tb" oninput="calcROI()"><input type="number" class="roi-num" id="storage-tb-num" min="1" max="200" step="1" value="10" aria-label="Storage capacity value in TB" onchange="roiNumChanged('storage-tb')"><span class="roi-unit">TB</span></div>
           </div>
           <div class="roi-row">
-            <span class="roi-label">Network bandwidth (Gbps)</span>
-            <div class="roi-input-row"><input type="range" min="1" max="100" value="10" step="1" id="bandwidth" oninput="calcROI()"><span class="roi-val" id="bandwidth-out">10 Gbps</span></div>
+            <label class="roi-label" for="bandwidth">Network bandwidth (Gbps)</label>
+            <div class="roi-input-row"><input type="range" min="1" max="100" value="10" step="1" id="bandwidth" oninput="calcROI()"><input type="number" class="roi-num" id="bandwidth-num" min="1" max="100" step="1" value="10" aria-label="Network bandwidth value in Gbps" onchange="roiNumChanged('bandwidth')"><span class="roi-unit">Gbps</span></div>
           </div>
           <div class="roi-row">
-            <span class="roi-label">Stake amount (APT)</span>
-            <div class="roi-input-row"><input type="range" min="100" max="50000" value="5000" step="100" id="stake" oninput="calcROI()"><span class="roi-val" id="stake-out">5,000 APT</span></div>
+            <label class="roi-label" for="stake">Stake amount (APT)</label>
+            <div class="roi-input-row"><input type="range" min="100" max="50000" value="5000" step="100" id="stake" oninput="calcROI()"><input type="number" class="roi-num" id="stake-num" min="100" max="50000" step="100" value="5000" aria-label="Stake amount value in APT" onchange="roiNumChanged('stake')"><span class="roi-unit">APT</span></div>
           </div>
           <div class="roi-row">
-            <span class="roi-label" style="display:flex;align-items:center;gap:6px">
+            <label class="roi-label" for="apt-price" style="display:flex;align-items:center;gap:6px">
               APT price (USD)
               <span id="apt-price-badge" class="apt-price-badge" style="display:none">
                 <span class="apt-price-dot"></span><span id="apt-price-badge-text">Live</span>
               </span>
               <span id="apt-price-stale" style="display:none;font-size:12px;color:var(--yellow)"><i class="ti ti-alert-triangle" aria-hidden="true"></i> stale</span>
-            </span>
+            </label>
             <div class="roi-input-row">
               <input type="range" min="1" max="100" value="8" step="0.5" id="apt-price" oninput="calcROI()">
-              <span class="roi-val" id="apt-price-out">$8</span>
+              <input type="number" class="roi-num" id="apt-price-num" min="1" max="100" step="0.5" value="8" aria-label="APT price value in USD" onchange="roiNumChanged('apt-price')"><span class="roi-unit">USD</span>
             </div>
             <div id="apt-price-meta" style="font-size:11px;color:var(--text-tertiary);margin-top:2px;display:none">
               24h: <span id="apt-price-change" style="font-weight:500"></span> &nbsp;·&nbsp;
@@ -196,12 +202,12 @@
             </div>
           </div>
           <div class="roi-row">
-            <span class="roi-label">Utilisation rate (%)</span>
-            <div class="roi-input-row"><input type="range" min="10" max="100" value="60" step="5" id="util-rate" oninput="calcROI()"><span class="roi-val" id="util-rate-out">60%</span></div>
+            <label class="roi-label" for="util-rate">Utilisation rate (%)</label>
+            <div class="roi-input-row"><input type="range" min="10" max="100" value="60" step="5" id="util-rate" oninput="calcROI()"><input type="number" class="roi-num" id="util-rate-num" min="10" max="100" step="5" value="60" aria-label="Utilisation rate value in percent" onchange="roiNumChanged('util-rate')"><span class="roi-unit">%</span></div>
           </div>
           <div class="roi-row">
-            <span class="roi-label">Hardware cost (USD/mo)</span>
-            <div class="roi-input-row"><input type="range" min="50" max="2000" value="300" step="50" id="hw-cost" oninput="calcROI()"><span class="roi-val" id="hw-cost-out">$300</span></div>
+            <label class="roi-label" for="hw-cost">Hardware cost (USD/mo)</label>
+            <div class="roi-input-row"><input type="range" min="50" max="2000" value="300" step="50" id="hw-cost" oninput="calcROI()"><input type="number" class="roi-num" id="hw-cost-num" min="50" max="2000" step="50" value="300" aria-label="Hardware cost value in USD per month" onchange="roiNumChanged('hw-cost')"><span class="roi-unit">USD/mo</span></div>
           </div>
         </div>
       </div>
@@ -222,12 +228,13 @@
     </div>
     <div class="divider"></div>
     <p class="footnote"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Estimates only. Actual earnings depend on network demand, token price, and protocol parameters. Not financial advice.</p>
+    <p class="footnote"><i class="ti ti-info-circle" aria-hidden="true"></i> How this estimate works: storage revenue $4.20 per TB/month at 100% utilisation, bandwidth $12 per Gbps/month weighted at 30%, plus an 8%/year yield on stake value. Monthly profit = revenue − hardware cost.</p>
   </div>
 
   <!-- LEARN -->
   <div id="page-learn" class="page">
     <div class="top-row">
-      <div class="top-row-left"><span class="page-title">Learn about Shelby</span></div>
+      <div class="top-row-left"><span class="page-title" tabindex="-1">Learn about Shelby</span></div>
     </div>
     <div class="info-hero">
       <div class="info-hero-title">Web3's first cloud-grade hot storage protocol</div>
@@ -263,9 +270,9 @@
           <div class="arch-title">shelby-quickstart <i class="ti ti-external-link" style="font-size:12px;color:#888" aria-hidden="true"></i></div>
           <div class="arch-desc">Simple samples to start serving with Shelby. Upload, list &amp; download blobs via CLI. Node v22+, TypeScript.</div>
           <div style="display:flex;gap:12px;margin-top:6px;font-size:11px;color:var(--text-tertiary)">
-            <span><i class="ti ti-star" style="font-size:11px" aria-hidden="true"></i> 284</span>
-            <span><i class="ti ti-git-fork" style="font-size:11px" aria-hidden="true"></i> 189</span>
-            <span style="color:#3178C6">TypeScript</span>
+            <span><i class="ti ti-star" style="font-size:11px" aria-hidden="true"></i> <span id="gh-stars-quickstart">—</span></span>
+            <span><i class="ti ti-git-fork" style="font-size:11px" aria-hidden="true"></i> <span id="gh-forks-quickstart">—</span></span>
+            <span class="lang-label">TypeScript</span>
           </div>
         </div>
       </a>
@@ -275,9 +282,9 @@
           <div class="arch-title">shelby/examples <i class="ti ti-external-link" style="font-size:12px;color:#888" aria-hidden="true"></i></div>
           <div class="arch-desc">5 example apps: AI image generation, cross-chain accounts, blob upload/download/list. Turborepo monorepo.</div>
           <div style="display:flex;gap:12px;margin-top:6px;font-size:11px;color:var(--text-tertiary)">
-            <span><i class="ti ti-star" style="font-size:11px" aria-hidden="true"></i> 112</span>
-            <span><i class="ti ti-git-fork" style="font-size:11px" aria-hidden="true"></i> 55</span>
-            <span style="color:#3178C6">TypeScript</span>
+            <span><i class="ti ti-star" style="font-size:11px" aria-hidden="true"></i> <span id="gh-stars-examples">—</span></span>
+            <span><i class="ti ti-git-fork" style="font-size:11px" aria-hidden="true"></i> <span id="gh-forks-examples">—</span></span>
+            <span class="lang-label">TypeScript</span>
           </div>
         </div>
       </a>
@@ -315,7 +322,7 @@
   <div id="page-wallet" class="page">
     <div class="top-row">
       <div class="top-row-left">
-        <span class="page-title">My wallet</span>
+        <span class="page-title" tabindex="-1">My wallet</span>
         <span class="badge badge-blue" id="wallet-status-badge">Not connected</span>
       </div>
       <div class="top-row-actions">
@@ -330,6 +337,7 @@
 
     <!-- Connect panel — shown when no wallet -->
     <div id="wallet-connect-panel">
+      <div id="wallet-connect-msg" class="inline-msg" role="alert" style="display:none"></div>
       <div class="wallet-connect-hero">
         <div class="wallet-connect-icon"><i class="ti ti-wallet" aria-hidden="true"></i></div>
         <div class="wallet-connect-title">Connect your Aptos wallet</div>
@@ -351,7 +359,7 @@
             </div>
           </div>
           <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Connect with the Petra browser extension. One-click read-only connection — no signing required.</p>
-          <button class="wallet-connect-btn wallet-connect-btn-green" id="petraConnectBtn" onclick="connectPetra()">
+          <button class="wallet-connect-btn" id="petraConnectBtn" onclick="connectPetra()">
             <i class="ti ti-plug" aria-hidden="true"></i> Connect Petra
           </button>
           <a id="petraInstallLink" href="https://petra.app" target="_blank" rel="noopener"
@@ -373,7 +381,7 @@
             </div>
           </div>
           <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Connect with Martian browser extension. Fast and secure Aptos wallet with full dApp support.</p>
-          <button class="wallet-connect-btn wallet-connect-btn-purple" id="martianConnectBtn" onclick="connectMartian()">
+          <button class="wallet-connect-btn" id="martianConnectBtn" onclick="connectMartian()">
             <i class="ti ti-plug" aria-hidden="true"></i> Connect Martian
           </button>
           <a id="martianInstallLink" href="https://martianwallet.xyz" target="_blank" rel="noopener"
@@ -386,11 +394,14 @@
       <div class="card" style="margin-bottom:1.25rem">
         <p class="section-hd" style="margin-bottom:10px">Or paste an Aptos address</p>
         <div class="wallet-paste-row">
+          <label class="visually-hidden" for="walletAddressInput">Aptos address</label>
           <input
             type="text"
             id="walletAddressInput"
             class="wallet-input"
             placeholder="0x… Aptos address (64 hex chars)"
+            autocomplete="off"
+            spellcheck="false"
             oninput="validateWalletInput()"
             onkeydown="if(event.key==='Enter') submitPastedAddress()"
           />
@@ -414,10 +425,10 @@
             <div style="font-size:13px;font-weight:500;color:var(--text-primary);word-break:break-all" id="walletFullAddr">—</div>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0">
-            <button class="refresh-btn" onclick="copyWalletAddr()" title="Copy address">
+            <button class="refresh-btn" onclick="copyWalletAddr()" title="Copy address" aria-label="Copy address">
               <i class="ti ti-copy" aria-hidden="true"></i>
             </button>
-            <a class="refresh-btn" id="walletExplorerLink" href="#" target="_blank" rel="noopener" style="text-decoration:none" title="View on explorer">
+            <a class="refresh-btn" id="walletExplorerLink" href="#" target="_blank" rel="noopener" style="text-decoration:none" title="View on explorer" aria-label="View address on explorer">
               <i class="ti ti-external-link" aria-hidden="true"></i>
             </a>
           </div>
@@ -425,7 +436,7 @@
       </div>
 
       <!-- Loading state -->
-      <div id="wallet-loading" style="text-align:center;padding:40px 0;color:var(--text-secondary);font-size:13px">
+      <div id="wallet-loading" aria-live="polite" style="text-align:center;padding:40px 0;color:var(--text-secondary);font-size:13px">
         <i class="ti ti-loader" style="font-size:24px;display:block;margin-bottom:8px" aria-hidden="true"></i>
         Loading wallet data…
       </div>
@@ -466,7 +477,7 @@
       </div>
 
       <!-- Error state -->
-      <div id="wallet-error" style="display:none;text-align:center;padding:48px 0">
+      <div id="wallet-error" aria-live="polite" style="display:none;text-align:center;padding:48px 0">
         <i class="ti ti-alert-circle" style="font-size:32px;color:var(--red);display:block;margin-bottom:12px" aria-hidden="true"></i>
         <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:4px">Could not load wallet data</div>
         <div style="font-size:12px;color:var(--text-secondary)" id="wallet-error-msg">Could not reach the server. Try Refresh in a moment.</div>
@@ -477,7 +488,7 @@
   <!-- ABOUT DEVELOPER -->
   <div id="page-developer" class="page">
     <div class="top-row">
-      <div class="top-row-left"><span class="page-title">About developer</span></div>
+      <div class="top-row-left"><span class="page-title" tabindex="-1">About developer</span></div>
     </div>
 
     <div class="dev-hero">
@@ -486,9 +497,9 @@
         <div class="dev-hero-name">Mehedi Hasan</div>
         <div class="dev-hero-role">Web3 developer &amp; blockchain community builder</div>
         <div class="dev-tags">
-          <span class="dev-tag dev-tag-blue"><i class="ti ti-code" aria-hidden="true"></i> Smart contracts</span>
-          <span class="dev-tag dev-tag-green"><i class="ti ti-server" aria-hidden="true"></i> DePIN / nodes</span>
-          <span class="dev-tag dev-tag-purple"><i class="ti ti-users" aria-hidden="true"></i> Community building</span>
+          <span class="dev-tag"><i class="ti ti-code" aria-hidden="true"></i> Smart contracts</span>
+          <span class="dev-tag"><i class="ti ti-server" aria-hidden="true"></i> DePIN / nodes</span>
+          <span class="dev-tag"><i class="ti ti-users" aria-hidden="true"></i> Community building</span>
         </div>
         <p class="dev-bio">I'm Mehedi — a Web3 developer passionate about decentralized infrastructure and blockchain-based communities. My journey started by exploring on-chain protocols and grew into hands-on node operation, smart contract development, and building tools that make Web3 more accessible. I've worked across multiple ecosystems — from EVM chains to emerging protocols like Shelby — and I believe the future of the internet lives on open, permissionless infrastructure. When I'm not writing code, I'm helping grow communities around the protocols I care about.</p>
       </div>
@@ -556,7 +567,7 @@
   <div id="page-upload" class="page">
     <div class="top-row">
       <div class="top-row-left">
-        <span class="page-title">Blob upload demo</span>
+        <span class="page-title" tabindex="-1">Blob upload demo</span>
         <span class="badge badge-blue">Testnet</span>
       </div>
     </div>
@@ -575,7 +586,7 @@
                  ondragleave="onDropzoneDragLeave()"
                  ondrop="onDropzoneDrop(event)"
                  role="button" tabindex="0" aria-label="File upload zone"
-                 onkeydown="if(event.key==='Enter'||event.key===' ')onDropzoneClick()">
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();onDropzoneClick()}">
               <div id="dropzone-label" style="pointer-events:none;text-align:center;font-size:13px;color:var(--text-secondary)">
                 <i class="ti ti-cloud-upload" style="font-size:28px;margin-bottom:8px;display:block;color:var(--text-tertiary)" aria-hidden="true"></i>
                 Drag &amp; drop a file here<br>
@@ -589,22 +600,15 @@
             </button>
           </div>
 
-          <div id="upload-progress-panel" style="display:none;padding:8px 0">
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px">
-              <span id="upload-progress-label" style="color:var(--text-secondary)">Preparing…</span>
-              <span id="upload-progress-pct" style="color:var(--text-primary);font-weight:500">0%</span>
+          <div id="upload-progress-panel" aria-live="polite" style="display:none;padding:8px 0">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:var(--text-secondary)">
+              <i class="ti ti-loader" style="color:var(--accent);font-size:16px" aria-hidden="true"></i>
+              <span id="upload-progress-label">Uploading…</span>
             </div>
-            <div style="height:6px;background:var(--bg-secondary);border-radius:99px;overflow:hidden;margin-bottom:12px">
-              <div id="upload-progress-bar" style="height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width 0.4s ease"></div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-secondary)">
-              <div style="display:flex;align-items:center;gap:6px"><i class="ti ti-check" style="color:var(--green)" aria-hidden="true"></i> Clay erasure encoding (10+4)</div>
-              <div style="display:flex;align-items:center;gap:6px"><i class="ti ti-check" style="color:var(--green)" aria-hidden="true"></i> Chunk distribution to SP nodes</div>
-              <div style="display:flex;align-items:center;gap:6px"><i class="ti ti-loader" style="color:var(--accent)" aria-hidden="true"></i> Aptos on-chain registration</div>
-            </div>
+            <div class="upload-bar-track"><div class="upload-bar"></div></div>
           </div>
 
-          <div id="upload-result-panel" style="display:none">
+          <div id="upload-result-panel" aria-live="polite" style="display:none">
             <div id="upload-result-content"></div>
           </div>
         </div>
@@ -650,17 +654,21 @@
 
       <div style="padding:16px 18px;border-bottom:1px solid var(--border)">
         <p class="section-hd" style="margin-bottom:10px">Add alert</p>
+        <div id="alerts-msg" class="inline-msg" role="alert" style="display:none"></div>
         <div class="alert-add-row">
+          <label class="visually-hidden" for="alert-metric">Alert metric</label>
           <select id="alert-metric" class="alert-select" onchange="onAlertMetricChange()">
             <option value="onlineNodes">Online nodes</option>
             <option value="totalBlobs">Total blobs</option>
           </select>
+          <label class="visually-hidden" for="alert-operator">Alert operator</label>
           <select id="alert-operator" class="alert-select">
             <option value="&lt;">&lt;</option>
             <option value="&lt;=">&lt;=</option>
             <option value="&gt;">&gt;</option>
             <option value="&gt;=">&gt;=</option>
           </select>
+          <label class="visually-hidden" for="alert-threshold">Alert threshold</label>
           <input type="number" id="alert-threshold" class="wallet-input" placeholder="12" />
           <button class="wallet-connect-btn wallet-connect-btn-blue" onclick="addAlert()" style="white-space:nowrap;flex-shrink:0">
             <i class="ti ti-bell-plus" aria-hidden="true"></i> Add
@@ -668,55 +676,10 @@
         </div>
       </div>
 
-      <div id="alerts-list" style="padding:16px 18px;min-height:80px;max-height:320px;overflow-y:auto"></div>
+      <div id="alerts-list" aria-live="polite" style="padding:16px 18px;min-height:80px;max-height:320px;overflow-y:auto"></div>
 
       <div style="padding:12px 18px;border-top:1px solid var(--border)">
         <p class="footnote"><i class="ti ti-info-circle" aria-hidden="true"></i> Alerts fire at most once per 5 minutes. Data checks every 10 seconds.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- UPLOAD MODAL (quick-access from tracker) -->
-  <div id="upload-modal-backdrop" class="node-modal-backdrop" onclick="closeUploadModal(event)" style="display:none" aria-modal="true" role="dialog" aria-label="Upload blob">
-    <div class="node-modal" style="max-width:520px">
-      <div class="node-modal-header">
-        <div>
-          <div class="node-modal-title"><i class="ti ti-cloud-upload" style="margin-right:6px" aria-hidden="true"></i>Upload blob to Shelby testnet</div>
-          <div class="node-modal-sub">Drag &amp; drop or click to select — max 10 MB</div>
-        </div>
-        <button class="node-modal-close" onclick="closeUploadModal()" aria-label="Close upload">
-          <i class="ti ti-x" aria-hidden="true"></i>
-        </button>
-      </div>
-      <div style="padding:18px">
-        <div class="dropzone" id="dropzone-modal"
-             onclick="document.getElementById('file-input-modal').click()"
-             ondragover="onDropzoneDragOver2(event)"
-             ondragleave="onDropzoneDragLeave2()"
-             ondrop="onDropzoneDrop2(event)"
-             role="button" tabindex="0" aria-label="File upload zone">
-          <div id="dropzone-modal-label" style="pointer-events:none;text-align:center;font-size:13px;color:var(--text-secondary)">
-            <i class="ti ti-cloud-upload" style="font-size:28px;margin-bottom:8px;display:block;color:var(--text-tertiary)" aria-hidden="true"></i>
-            Drag &amp; drop a file here<br>
-            <span style="font-size:11px;color:var(--text-tertiary)">or click to browse · max 10 MB</span>
-          </div>
-        </div>
-        <input type="file" id="file-input-modal" style="display:none" onchange="onFileInputChange2(event)" />
-        <button class="wallet-connect-btn wallet-connect-btn-blue" id="upload-modal-submit-btn"
-                onclick="submitUpload2()" disabled style="margin-top:12px;width:100%">
-          <i class="ti ti-send" aria-hidden="true"></i> Store on Shelby testnet
-        </button>
-        <div id="upload-modal-progress" style="display:none;margin-top:12px">
-          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px">
-            <span id="upload-modal-label" style="color:var(--text-secondary)">Preparing…</span>
-            <span id="upload-modal-pct" style="color:var(--text-primary);font-weight:500">0%</span>
-          </div>
-          <div style="height:6px;background:var(--bg-secondary);border-radius:99px;overflow:hidden">
-            <div id="upload-modal-bar" style="height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width 0.4s ease"></div>
-          </div>
-        </div>
-        <div id="upload-modal-result" style="display:none"></div>
-        <p class="footnote" style="margin-top:10px"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Testnet only. Do not upload sensitive files.</p>
       </div>
     </div>
   </div>
@@ -742,6 +705,12 @@
       <div id="nodeModalLoading" style="text-align:center;padding:40px 0;color:var(--text-secondary);font-size:13px">
         <i class="ti ti-loader" style="font-size:24px;display:block;margin-bottom:8px" aria-hidden="true"></i>
         Loading node data…
+      </div>
+
+      <!-- Unavailable (no live data — never simulated) -->
+      <div id="nodeModalUnavailable" style="display:none;text-align:center;padding:40px 20px">
+        <i class="ti ti-database-off" style="font-size:28px;color:var(--text-tertiary);display:block;margin-bottom:10px" aria-hidden="true"></i>
+        <div style="font-size:13px;color:var(--text-secondary)">Live node detail is unavailable — no provider registry is published on-chain.</div>
       </div>
 
       <!-- Content -->
@@ -782,13 +751,13 @@
 
         <p class="footnote" style="margin-top:12px" id="nodeModalNote">
           <i class="ti ti-info-circle" aria-hidden="true"></i>
-          <span id="nodeModalNoteText">Simulated data — connect server for live on-chain audits.</span>
+          <span id="nodeModalNoteText">Live on-chain data.</span>
         </p>
       </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
