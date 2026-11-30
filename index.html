@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
 
@@ -185,17 +185,14 @@
             <div class="roi-input-row"><input type="range" min="100" max="50000" value="5000" step="100" id="stake" oninput="calcROI()"><input type="number" class="roi-num" id="stake-num" min="100" max="50000" step="100" value="5000" aria-label="Stake amount value in APT" onchange="roiNumChanged('stake')"><span class="roi-unit">APT</span></div>
           </div>
           <div class="roi-row">
-            <label class="roi-label" for="apt-price" style="display:flex;align-items:center;gap:6px">
+            <div class="roi-label" style="display:flex;align-items:center;gap:6px">
               APT price (USD)
               <span id="apt-price-badge" class="apt-price-badge" style="display:none">
                 <span class="apt-price-dot"></span><span id="apt-price-badge-text">Live</span>
               </span>
               <span id="apt-price-stale" style="display:none;font-size:12px;color:var(--yellow)"><i class="ti ti-alert-triangle" aria-hidden="true"></i> stale</span>
-            </label>
-            <div class="roi-input-row">
-              <input type="range" min="1" max="100" value="8" step="0.5" id="apt-price" oninput="calcROI()">
-              <input type="number" class="roi-num" id="apt-price-num" min="1" max="100" step="0.5" value="8" aria-label="APT price value in USD" onchange="roiNumChanged('apt-price')"><span class="roi-unit">USD</span>
             </div>
+            <div class="apt-price-value" id="apt-price-value">—</div>
             <div id="apt-price-meta" style="font-size:11px;color:var(--text-tertiary);margin-top:2px;display:none">
               24h: <span id="apt-price-change" style="font-weight:500"></span> &nbsp;·&nbsp;
               Updated <span id="apt-price-updated"></span>
@@ -758,6 +755,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

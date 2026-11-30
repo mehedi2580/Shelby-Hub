@@ -455,7 +455,7 @@ function calcROI() {
   const tb    = +document.getElementById('storage-tb').value;
   const bw    = +document.getElementById('bandwidth').value;
   const stake = +document.getElementById('stake').value;
-  const apt   = +document.getElementById('apt-price').value;
+  const apt   = _aptPrice || 0;
   const util  = +document.getElementById('util-rate').value / 100;
   const hw    = +document.getElementById('hw-cost').value;
 
@@ -467,7 +467,6 @@ function calcROI() {
   syncNum('storage-tb', tb);
   syncNum('bandwidth', bw);
   syncNum('stake', stake);
-  syncNum('apt-price', apt);
   syncNum('util-rate', Math.round(util * 100));
   syncNum('hw-cost', hw);
 
@@ -475,14 +474,14 @@ function calcROI() {
   const profit   = monthly - hw;
   const annual   = monthly * 12;
   const stakeUSD = stake * apt;
-  const apy      = stakeUSD > 0 ? ((annual / stakeUSD) * 100).toFixed(1) : 0;
+  const apy      = stakeUSD > 0 ? ((annual / stakeUSD) * 100).toFixed(1) : '—';
   const breakeven = profit > 0 ? Math.ceil(hw / profit) : 'N/A';
 
   document.getElementById('r-monthly').textContent   = '$' + monthly.toLocaleString();
   document.getElementById('r-profit').textContent    = (profit >= 0 ? '$' : '-$') + Math.abs(profit).toLocaleString();
   document.getElementById('r-profit').style.color    = profit >= 0 ? 'var(--green)' : 'var(--red)';
   document.getElementById('r-annual').textContent    = '$' + annual.toLocaleString();
-  document.getElementById('r-apy').textContent       = apy + '%';
+  document.getElementById('r-apy').textContent       = apy === '—' ? '—' : apy + '%';
   document.getElementById('r-breakeven').textContent = typeof breakeven === 'number' ? breakeven + ' mo' : breakeven;
 
   const { text: tc, grid: gc } = chartColors();
@@ -1578,27 +1577,17 @@ async function fetchAptPrice() {
 }
 
 function applyAptPrice(price, change24h) {
-  const slider  = document.getElementById('apt-price');
-  const numInput = document.getElementById('apt-price-num');
+  const valueEl = document.getElementById('apt-price-value');
   const badge   = document.getElementById('apt-price-badge');
   const stale   = document.getElementById('apt-price-stale');
   const meta    = document.getElementById('apt-price-meta');
   const changeEl = document.getElementById('apt-price-change');
   const updatedEl = document.getElementById('apt-price-updated');
 
-  if (!slider) return;
+  if (!valueEl) return;
 
-  // Expand slider range if live price exceeds current max
-  const currentMax = parseFloat(slider.max);
-  if (price > currentMax) {
-    // Round up to next clean ceiling
-    slider.max = Math.ceil(price / 10) * 10 + 20;
-  }
-
-  // Snap to 0.5-step precision
-  const snapped = Math.round(price * 2) / 2;
-  slider.value  = snapped;
-  if (numInput) numInput.value = snapped;
+  // Live price only — no custom override
+  valueEl.textContent = '$' + (price < 1 ? price.toFixed(4) : price.toFixed(2));
 
   // Show live badge, hide stale
   if (badge)  badge.style.display  = 'inline-flex';

@@ -725,6 +725,7 @@ body, .navbar, .drawer, .card, .metric, .node-card, .info-card, .arch-item,
 }
 
 /* ===== APT PRICE LIVE BADGE ===== */
+.apt-price-value { font-size: 24px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; line-height: 1.15; }
 .apt-price-badge {
   display: inline-flex; align-items: center; gap: 6px;
   color: var(--green-text);
