@@ -2,21 +2,27 @@
 
 A community-built protocol dashboard for [Shelby](https://shelby.xyz) — Web3's first cloud-grade hot storage network co-developed by Aptos Labs and Jump Crypto.
 
-> v1.2 — Live data via Vercel Serverless Functions + the shelbynet indexer and REST API. No SDK required. Anything the public API cannot provide is shown as "—" or an honest empty state instead of simulated numbers.
+**Live:** [shelby-hub-black.vercel.app](https://shelby-hub-black.vercel.app)
+
+> v1.3 — Live data via Vercel Serverless Functions + the shelbynet indexer and REST API. No SDK required. Anything the public API cannot provide is shown as "—" or an honest empty state instead of simulated numbers.
 
 ## Features
 
 - **Testnet tracker** — live network snapshot from shelbynet: transaction rate, protocol epochs, activity mix, write-activity chart, and an auto-refreshing live transaction feed
-- **Node ROI calculator** — estimate earnings as a Shelby Storage Provider with adjustable sliders, a live APT price feed, and a 12-month projection chart
+- **Node ROI calculator** — estimate earnings as a Shelby Storage Provider with adjustable sliders + number inputs, a **live-only APT price** (CoinGecko, refreshed every 60s — no custom price override), and a 12-month projection chart
 - **Wallet** — connect an Aptos wallet (or paste an address) to see real on-chain activity against the Shelby contract
+- **Upload demo** — try the blob upload flow; the hosted demo honestly reports uploads as unavailable (see "What is live, and what is not")
+- **Alerts** — set metric threshold alerts with browser notifications
 - **Learn about Shelby** — protocol overview, key features, architecture explainer, official links
 - **About developer** — developer profile, journey timeline, skills, and social links
+
+Pages are hash-routed (`#calculator`, `#wallet`, …), so every page is linkable and survives a refresh. The UI is fully keyboard-accessible, respects `prefers-reduced-motion`, and works on mobile.
 
 ## Project structure
 
 ```
 shelby-hub/
-├── index.html      # Main HTML — all four pages
+├── index.html      # Main HTML — all six pages
 ├── style.css       # Full stylesheet (light + dark mode)
 ├── app.js          # All interactivity and chart logic
 ├── api/            # Vercel Serverless Functions (one file per endpoint)
@@ -35,6 +41,14 @@ shelby-hub/
 ├── .vercelignore   # Keeps server.js out of the deployment
 └── README.md       # This file
 ```
+
+## Recent updates
+
+**2026-11-30**
+- Full design polish pass: one accent color (Shelby blue), ink neutral ramp, sentence-case labels, 4px spacing grid, tabular figures, quiet status text
+- 33-item UI/UX audit applied: removed simulated node-data fallback (honest unavailable state), removed staged fake upload progress, keyboard/focus fixes, labels + aria on all controls, contrast fixes in both themes, `prefers-reduced-motion` support, native `alert()` popups replaced with inline messages, hash routing, slider + number inputs, live GitHub star/fork counts
+- Mobile fixes: network snapshot cards no longer spill off-screen; long values fit inside their cards
+- ROI calculator: APT price is now live-only (CoinGecko) — removed the custom price slider, which (min $1, step 0.5) could not represent the real sub-$1 APT price and made ROI math use a wrong clamped price
 
 ## Deploy to GitHub + Vercel
 
@@ -109,6 +123,7 @@ npm run dev
 - Plain HTML, CSS, JavaScript frontend — no framework, no build step
 - **Vercel Serverless Functions** (`api/`) — one file per endpoint, Node 22
 - **Shelbynet indexer** (GraphQL) + **Shelbynet REST API** — live chain data, plain `fetch`, no SDK
+- **CoinGecko** — live APT/USD price for the ROI calculator (free endpoint, 60s refresh)
 - **Express.js** — local dev server only (`server.js`)
 - [Chart.js](https://www.chartjs.org/) — charts and graphs
 - [Tabler Icons](https://tabler.io/icons) — icon set
