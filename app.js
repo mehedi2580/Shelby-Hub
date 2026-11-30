@@ -206,7 +206,7 @@ function renderMetrics(networkData, nodeData) {
     { label: 'Avg latency', val: '—', sub: 'not measurable', live: false },
     { label: 'Audit pass rate', val: auditRate != null ? auditRate + '%' : '—', sub: auditRate != null ? 'on-chain' : 'no recent audits', live: auditRate != null },
     { label: 'Contract', val: networkData ? shortAddr(networkData.contractAddress) : '0x85fd…8e6a', sub: 'Shelbynet', live: !!networkData },
-    { label: 'RPC', val: networkData?.rpcUrl ? 'Connected' : 'shelbynet', sub: 'api.shelbynet.shelby.xyz', live: !!networkData?.rpcUrl },
+    { label: 'RPC', val: networkData?.rpcUrl ? 'Connected' : 'shelbynet', sub: 'api.<wbr>shelbynet.<wbr>shelby.<wbr>xyz', live: !!networkData?.rpcUrl },
   ];
 
   document.getElementById('metrics').innerHTML = items.map(c => `
