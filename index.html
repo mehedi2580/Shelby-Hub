@@ -342,59 +342,12 @@
       <div id="wallet-connect-msg" class="inline-msg" role="alert" style="display:none"></div>
       <div class="wallet-connect-hero">
         <div class="wallet-connect-icon"><i class="ti ti-wallet" aria-hidden="true"></i></div>
-        <div class="wallet-connect-title">Connect your Aptos wallet</div>
-        <div class="wallet-connect-sub">View your Shelby blob history, storage usage, and on-chain activity filtered to your address.</div>
-      </div>
-
-      <div class="two-col" style="margin-bottom:1.25rem">
-        <div class="card wallet-option-card" id="petraCard">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-            <div class="wallet-icon-circle">
-              <i class="ti ti-brand-chrome" aria-hidden="true"></i>
-            </div>
-            <div>
-              <div style="font-size:13px;font-weight:500;color:var(--text-primary)">
-                Petra wallet
-                <span id="petraDetectedBadge" style="display:none;font-size:12px;color:var(--green-text);margin-left:6px;font-weight:500">Detected</span>
-              </div>
-              <div style="font-size:11px;color:var(--text-secondary)">Official Aptos wallet · <code style="font-size:10px">window.aptos</code></div>
-            </div>
-          </div>
-          <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Connect with the Petra browser extension. One-click read-only connection — no signing required.</p>
-          <button class="wallet-connect-btn" id="petraConnectBtn" onclick="connectPetra()">
-            <i class="ti ti-plug" aria-hidden="true"></i> Connect Petra
-          </button>
-          <a id="petraInstallLink" href="https://petra.app" target="_blank" rel="noopener"
-             class="wallet-connect-btn" style="display:none;background:var(--bg-secondary);color:var(--text-secondary);border:1px solid var(--border);text-decoration:none;margin-top:6px">
-            <i class="ti ti-download" aria-hidden="true"></i> Install Petra
-          </a>
-        </div>
-        <div class="card wallet-option-card" id="martianCard">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-            <div class="wallet-icon-circle">
-              <i class="ti ti-alien" aria-hidden="true"></i>
-            </div>
-            <div>
-              <div style="font-size:13px;font-weight:500;color:var(--text-primary)">
-                Martian wallet
-                <span id="martianDetectedBadge" style="display:none;font-size:12px;color:var(--green-text);margin-left:6px;font-weight:500">Detected</span>
-              </div>
-              <div style="font-size:11px;color:var(--text-secondary)">Popular Aptos wallet · <code style="font-size:10px">window.martian</code></div>
-            </div>
-          </div>
-          <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Connect with Martian browser extension. Fast and secure Aptos wallet with full dApp support.</p>
-          <button class="wallet-connect-btn" id="martianConnectBtn" onclick="connectMartian()">
-            <i class="ti ti-plug" aria-hidden="true"></i> Connect Martian
-          </button>
-          <a id="martianInstallLink" href="https://martianwallet.xyz" target="_blank" rel="noopener"
-             class="wallet-connect-btn" style="display:none;background:var(--bg-secondary);color:var(--text-secondary);border:1px solid var(--border);text-decoration:none;margin-top:6px">
-            <i class="ti ti-download" aria-hidden="true"></i> Install Martian
-          </a>
-        </div>
+        <div class="wallet-connect-title">Look up an Aptos address</div>
+        <div class="wallet-connect-sub">View Shelby blob history, storage usage, and on-chain activity for any address. Read-only.</div>
       </div>
 
       <div class="card" style="margin-bottom:1.25rem">
-        <p class="section-hd" style="margin-bottom:10px">Or paste an Aptos address</p>
+        <p class="section-hd" style="margin-bottom:10px">Paste an Aptos address</p>
         <div class="wallet-paste-row">
           <label class="visually-hidden" for="walletAddressInput">Aptos address</label>
           <input
