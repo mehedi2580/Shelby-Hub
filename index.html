@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
 
@@ -224,6 +224,11 @@
       </div>
     </div>
     <div class="divider"></div>
+    <p class="section-hd" style="margin-top:1.25rem">Files in this bucket</p>
+    <div class="card">
+      <div id="bucket-usage" style="font-size:12px;color:var(--text-secondary);margin-bottom:10px">Loading…</div>
+      <div id="bucket-files" style="font-size:13px;color:var(--text-secondary)">Loading…</div>
+    </div>
     <p class="footnote"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Estimates only. Actual earnings depend on network demand, token price, and protocol parameters. Not financial advice.</p>
     <p class="footnote"><i class="ti ti-info-circle" aria-hidden="true"></i> How this estimate works: storage revenue $4.20 per TB/month at 100% utilisation, bandwidth $12 per Gbps/month weighted at 30%, plus an 8%/year yield on stake value. Monthly profit = revenue − hardware cost.</p>
   </div>
@@ -565,12 +570,12 @@
     <div class="top-row">
       <div class="top-row-left">
         <span class="page-title" tabindex="-1">Blob upload demo</span>
-        <span class="badge badge-blue">Testnet</span>
+        <span class="badge badge-blue">Beta storage</span>
       </div>
     </div>
     <div class="info-hero" style="margin-bottom:1.25rem">
-      <div class="info-hero-title">Upload a file to Shelby testnet</div>
-      <div class="info-hero-sub">See how Shelby stores data on-chain — your file gets erasure-coded with Clay, distributed across SP nodes, and registered as a blob on Aptos testnet. No wallet required for this demo.</div>
+      <div class="info-hero-title">Upload a file to Shelby</div>
+      <div class="info-hero-sub">Files are stored in this site's Shelby bucket (S3-compatible beta storage, 10 GiB free quota). Uploads up to 4 MB.</div>
     </div>
     <div class="two-col" style="margin-bottom:1.25rem;align-items:start">
       <div>
@@ -587,13 +592,13 @@
               <div id="dropzone-label" style="pointer-events:none;text-align:center;font-size:13px;color:var(--text-secondary)">
                 <i class="ti ti-cloud-upload" style="font-size:28px;margin-bottom:8px;display:block;color:var(--text-tertiary)" aria-hidden="true"></i>
                 Drag &amp; drop a file here<br>
-                <span style="font-size:11px;color:var(--text-tertiary)">or click to browse · max 10 MB</span>
+                <span style="font-size:11px;color:var(--text-tertiary)">or click to browse · max 4 MB</span>
               </div>
             </div>
             <input type="file" id="file-input-hidden" style="display:none" onchange="onFileInputChange(event)" />
             <button class="wallet-connect-btn wallet-connect-btn-blue" id="upload-submit-btn"
                     onclick="submitUpload()" disabled style="margin-top:12px;width:100%">
-              <i class="ti ti-send" aria-hidden="true"></i> Store on Shelby testnet
+              <i class="ti ti-send" aria-hidden="true"></i> Store on Shelby
             </button>
           </div>
 
@@ -755,6 +760,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

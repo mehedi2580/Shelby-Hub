@@ -44,6 +44,7 @@ function showPage(id, btn, moveFocus = true) {
     window.scrollTo(0, 0);
     document.querySelector('#page-' + id + ' .page-title')?.focus({ preventScroll: true });
   }
+  if (id === 'upload') loadBucketFiles();
   if (id === 'calculator') {
     setTimeout(calcROI, 80);
     // Re-fetch APT price if stale (>90s old)
@@ -1381,7 +1382,7 @@ function resetUploadState() {
   const zone = document.getElementById('dropzone');
   if (zone) zone.classList.remove('dropzone-active', 'dropzone-has-file');
   const label = document.getElementById('dropzone-label');
-  if (label) label.innerHTML = `<i class="ti ti-cloud-upload" style="font-size:28px;margin-bottom:8px;color:var(--text-tertiary)" aria-hidden="true"></i><br>Drag & drop a file here<br><span style="font-size:11px;color:var(--text-tertiary)">or click to browse · max 10 MB</span>`;
+  if (label) label.innerHTML = `<i class="ti ti-cloud-upload" style="font-size:28px;margin-bottom:8px;color:var(--text-tertiary)" aria-hidden="true"></i><br>Drag & drop a file here<br><span style="font-size:11px;color:var(--text-tertiary)">or click to browse · max 4 MB</span>`;
   document.getElementById('upload-panel').style.display = '';
   document.getElementById('upload-progress-panel').style.display = 'none';
   document.getElementById('upload-result-panel').style.display = 'none';
@@ -1411,8 +1412,8 @@ function onFileInputChange(e) {
   e.target.value = ''; // reset so same file can be re-selected
 }
 function setUploadFile(file) {
-  if (file.size > 10 * 1024 * 1024) {
-    showUploadError('File is too large. Maximum size is 10 MB.');
+  if (file.size > 4 * 1024 * 1024) {
+    showUploadError('File is too large. Maximum size is 4 MB.');
     return;
   }
   _uploadFile = file;
@@ -1430,55 +1431,41 @@ function setUploadFile(file) {
 // ── Submit upload ─────────────────────────────────────────────
 // Calls the API and shows its real response inline. No staged
 // progress steps — the indeterminate bar only means "waiting".
+function adminToken() { return localStorage.getItem('shelbyAdminToken') || ''; }
 async function submitUpload() {
   if (!_uploadFile) return;
-
   document.getElementById('upload-panel').style.display = 'none';
   document.getElementById('upload-progress-panel').style.display = '';
   document.getElementById('upload-result-panel').style.display = 'none';
-  document.getElementById('upload-progress-label').textContent = 'Uploading ' + _uploadFile.name + '…';
-
-  // Read file as base64
-  let fileData = null;
-  try {
-    fileData = await new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload  = () => resolve(r.result.split(',')[1]);
-      r.onerror = () => reject(new Error('File read failed'));
-      r.readAsDataURL(_uploadFile);
-    });
-  } catch (err) {
-    showUploadError('Could not read file: ' + err.message);
-    return;
+  const label = document.getElementById('upload-progress-label');
+  label.textContent = 'Uploading ' + _uploadFile.name + '… 0%';
+  const bar = document.querySelector('.upload-bar');
+  if (bar) { bar.style.animation = 'none'; bar.style.width = '0%'; }
+  const doUpload = (token) => new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API}/upload`);
+    xhr.setRequestHeader('x-file-name', encodeURIComponent(_uploadFile.name));
+    xhr.setRequestHeader('Content-Type', _uploadFile.type || 'application/octet-stream');
+    if (token) xhr.setRequestHeader('x-admin-token', token);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 100);
+        label.textContent = 'Uploading ' + _uploadFile.name + '… ' + pct + '%';
+        if (bar) bar.style.width = pct + '%';
+      }
+    };
+    xhr.onload = () => { try { resolve({ status: xhr.status, json: JSON.parse(xhr.responseText) }); } catch (_) { resolve({ status: xhr.status, json: {} }); } };
+    xhr.onerror = () => resolve({ status: 0, json: { error: 'Could not reach the server. Try again in a moment.' } });
+    xhr.send(_uploadFile);
+  });
+  let r = await doUpload(adminToken());
+  if (r.status === 401) {
+    const token = prompt('Admin token required to upload:');
+    if (token) { localStorage.setItem('shelbyAdminToken', token); r = await doUpload(token); }
   }
-
-  // Real API call — the hosted dashboard honestly returns 501 today
-  let result = null;
-  let errorMsg = 'Uploads are unavailable on the hosted dashboard.';
-  try {
-    const resp = await fetch(`${API}/upload`, {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fileName:    _uploadFile.name,
-        fileType:    _uploadFile.type || 'application/octet-stream',
-        fileSizeBytes: _uploadFile.size,
-        data:        fileData,
-      }),
-    });
-    const json = await resp.json();
-    if (json.ok) result = json.data;
-    else if (json.error) errorMsg = json.error;
-  } catch (_) {
-    errorMsg = 'Could not reach the server. Try again in a moment.';
-  }
-
-  if (!result) {
-    showUploadError(errorMsg);
-    return;
-  }
-
-  showUploadResult(result);
+  if (!r.json.ok) { showUploadError(r.json.error || 'Upload failed.'); return; }
+  showUploadResult(r.json);
+  loadBucketFiles();
 }
 
 function showUploadError(msg) {
@@ -1489,7 +1476,7 @@ function showUploadError(msg) {
     <div style="background:var(--red-light);border-radius:var(--radius-md);padding:14px;margin-top:4px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
         <i class="ti ti-alert-circle" style="color:var(--red);font-size:20px" aria-hidden="true"></i>
-        <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Upload unavailable</span>
+        <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Upload failed</span>
       </div>
       <div style="font-size:12px;color:var(--text-secondary)">${msg}</div>
     </div>`;
@@ -1498,55 +1485,57 @@ function showUploadError(msg) {
 function showUploadResult(result) {
   document.getElementById('upload-progress-panel').style.display = 'none';
   document.getElementById('upload-result-panel').style.display = '';
-
-  const explorerUrl = `https://explorer.shelby.xyz/shelbynet/blobs/${result.blobId}`;
   document.getElementById('upload-result-content').innerHTML = `
-    <div style="text-align:center;margin-bottom:20px">
+    <div style="text-align:center;margin-bottom:16px">
       <i class="ti ti-circle-check" style="font-size:40px;color:var(--green);display:block;margin-bottom:10px" aria-hidden="true"></i>
-      <div style="font-size:16px;font-weight:500;color:var(--text-primary);margin-bottom:4px">
-        Blob stored on Shelby
-      </div>
-      <div style="font-size:12px;color:var(--text-secondary)">
-        Real on-chain registration
-      </div>
+      <div style="font-size:16px;font-weight:500;color:var(--text-primary);margin-bottom:4px">Stored on Shelby</div>
+      <div style="font-size:12px;color:var(--text-secondary)">${result.fileName} · ${fmtBytes(result.size)}</div>
     </div>
-
-    <div class="upload-result-grid">
-      <div class="upload-result-item">
-        <div class="upload-result-label">Blob ID</div>
-        <div class="upload-result-val upload-result-mono">${result.blobId.slice(0, 18)}…</div>
-      </div>
-      <div class="upload-result-item">
-        <div class="upload-result-label">Tx hash</div>
-        <div class="upload-result-val upload-result-mono">${result.txHash.slice(0, 18)}…</div>
-      </div>
-      <div class="upload-result-item">
-        <div class="upload-result-label">Erasure chunks</div>
-        <div class="upload-result-val">${result.chunks} chunks · ${result.erasureFactor}</div>
-      </div>
-      <div class="upload-result-item">
-        <div class="upload-result-label">SP nodes used</div>
-        <div class="upload-result-val">${result.spCount} nodes</div>
-      </div>
-      <div class="upload-result-item">
-        <div class="upload-result-label">Confirmed at</div>
-        <div class="upload-result-val">${new Date(result.confirmedAt).toLocaleTimeString()}</div>
-      </div>
-      <div class="upload-result-item">
-        <div class="upload-result-label">File size</div>
-        <div class="upload-result-val">${fmtBytes(_uploadFile?.size || 0)}</div>
-      </div>
-    </div>
-
-    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-      <a href="${explorerUrl}" target="_blank" rel="noopener" class="wallet-connect-btn wallet-connect-btn-blue" style="text-decoration:none;flex:1;min-width:140px">
-        <i class="ti ti-external-link" aria-hidden="true"></i> View on Explorer
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a href="${API}/download?key=${encodeURIComponent(result.key)}" class="wallet-connect-btn wallet-connect-btn-blue" style="text-decoration:none;flex:1;min-width:140px">
+        <i class="ti ti-download" aria-hidden="true"></i> Download
       </a>
-      <button class="wallet-connect-btn" onclick="resetUploadState(); document.getElementById('upload-panel').style.display=''"
+      <button class="wallet-connect-btn" onclick="resetUploadState()"
               style="background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border);flex:1;min-width:120px">
         <i class="ti ti-upload" aria-hidden="true"></i> Upload another
       </button>
     </div>`;
+}
+
+async function loadBucketFiles() {
+  const usage = document.getElementById('bucket-usage');
+  const list = document.getElementById('bucket-files');
+  if (!usage || !list) return;
+  try {
+    const resp = await fetch(`${API}/files`);
+    const json = await resp.json();
+    if (!json.ok) { usage.textContent = json.error || 'Storage unavailable.'; list.textContent = ''; return; }
+    usage.textContent = `${fmtBytes(json.totalBytes)} used of ${fmtBytes(json.quotaBytes)} free quota · ${json.files.length} file(s)`;
+    if (!json.files.length) { list.textContent = 'No files yet.'; return; }
+    list.innerHTML = json.files.map(f => `
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <i class="ti ti-file" aria-hidden="true"></i>
+        <span style="flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text-primary)">${f.key.replace(/^\d+-/, '')}</span>
+        <span style="font-size:11px">${fmtBytes(f.size)}</span>
+        <a href="${API}/download?key=${encodeURIComponent(f.key)}" aria-label="Download"><i class="ti ti-download" aria-hidden="true"></i></a>
+        <button onclick="deleteBucketFile('${f.key.replace(/'/g, "\\'")}')" aria-label="Delete" style="background:none;border:none;cursor:pointer;color:var(--red)"><i class="ti ti-trash" aria-hidden="true"></i></button>
+      </div>`).join('');
+  } catch (_) { usage.textContent = 'Could not load file list.'; list.textContent = ''; }
+}
+
+async function deleteBucketFile(key) {
+  if (!confirm('Delete this file?')) return;
+  const doDelete = (token) => fetch(`${API}/files?key=${encodeURIComponent(key)}`, { method: 'DELETE', headers: token ? { 'x-admin-token': token } : {} });
+  let resp = await doDelete(adminToken());
+  if (resp.status === 401) {
+    const token = prompt('Admin token required to delete:');
+    if (!token) return;
+    localStorage.setItem('shelbyAdminToken', token);
+    resp = await doDelete(token);
+  }
+  const json = await resp.json().catch(() => ({}));
+  if (!json.ok) alert(json.error || 'Delete failed.');
+  loadBucketFiles();
 }
 
 // ════════════════════════════════════════════════════════════════

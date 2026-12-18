@@ -192,3 +192,21 @@ Built by **Mehedi Hasan**
 ---
 
 *This is a community project, not officially affiliated with Shelby, Aptos Labs, or Jump Crypto.*
+
+## Shelby bucket storage (upload / files / download)
+
+Real file storage uses Shelby's S3-compatible beta endpoint
+(`https://s3.beta.shelby.xyz`). Credentials live ONLY in Vercel
+Environment Variables — never in this repo or the frontend:
+
+| Variable | Value |
+|---|---|
+| `SHELBY_ACCESS_KEY_ID` | from console.shelby.xyz |
+| `SHELBY_SECRET_ACCESS_KEY` | from console.shelby.xyz |
+| `SHELBY_BUCKET` | your bucket name |
+| `SHELBY_ADMIN_TOKEN` | optional but strongly recommended: any long random string. When set, upload/delete require it (the site prompts once and stores it in your browser). Without it, anyone can upload/delete and burn the 10 GiB free quota. |
+
+Add them in Vercel → shelby-hub project → Settings → Environment
+Variables (Production), then redeploy. Until then `/api/upload`,
+`/api/files` and `/api/download` return an honest 503.
+Uploads are capped at 4 MB (Vercel serverless body limit).
