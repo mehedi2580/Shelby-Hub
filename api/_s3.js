@@ -86,3 +86,7 @@ export function parseListXml(xml) {
   }
   return files;
 }
+
+export async function upstreamError(r) {
+  try { const t = await r.text(); const code = (t.match(/<Code>([^<]+)<\/Code>/)||[])[1]; const msg = (t.match(/<Message>([^<]+)<\/Message>/)||[])[1]; return [code,msg].filter(Boolean).join(": ") || t.slice(0,200); } catch(_) { return ""; }
+}

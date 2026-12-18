@@ -1,5 +1,5 @@
 /** GET /api/download?key= — stream one object from the Shelby bucket. */
-import { shelbyConfig, notConfigured, s3Request } from "./_s3.js";
+import { shelbyConfig, notConfigured, s3Request, upstreamError } from "./_s3.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ ok: false, error: "GET only" });
@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   if (!key) return res.status(400).json({ ok: false, error: "Missing key." });
   try {
     const r = await s3Request("GET", key);
-    if (!r.ok) return res.status(r.status === 404 ? 404 : 502).json({ ok: false, error: `Download failed (HTTP ${r.status}).` });
+    if (!r.ok) return res.status(r.status === 404 ? 404 : 502).json({ ok: false, error: `Download failed (HTTP ${r.status}): ${await upstreamError(r)}` });
     const name = key.replace(/^\d+-/, "").replace(/"/g, "");
     res.setHeader("Content-Type", r.headers.get("content-type") || "application/octet-stream");
     res.setHeader("Content-Disposition", `attachment; filename="${name}"`);

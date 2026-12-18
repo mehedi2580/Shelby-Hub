@@ -4,7 +4,7 @@
  * limited to 4 MB here (free Shelby quota is 10 GiB total).
  * Requires x-admin-token when SHELBY_ADMIN_TOKEN is set.
  */
-import { shelbyConfig, notConfigured, checkAdmin, s3Request } from "./_s3.js";
+import { shelbyConfig, notConfigured, checkAdmin, s3Request, upstreamError } from "./_s3.js";
 
 export const config = { api: { bodyParser: false } };
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
   const key = `${Date.now()}-${fileName}`;
   try {
     const r = await s3Request("PUT", key, { body: Buffer.concat(chunks), contentType: req.headers["content-type"] || "application/octet-stream" });
-    if (!r.ok) return res.status(502).json({ ok: false, error: `Shelby storage rejected the upload (HTTP ${r.status}).` });
+    if (!r.ok) return res.status(502).json({ ok: false, error: `Shelby storage rejected the upload (HTTP ${r.status}): ${await upstreamError(r)}` });
     return res.status(200).json({ ok: true, key, size: total, fileName });
   } catch (e) {
     return res.status(502).json({ ok: false, error: "Could not reach Shelby storage: " + e.message });
