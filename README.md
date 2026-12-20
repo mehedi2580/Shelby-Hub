@@ -10,8 +10,8 @@ A community-built protocol dashboard for [Shelby](https://shelby.xyz) — Web3's
 
 - **Testnet tracker** — live network snapshot from shelbynet: transaction rate, protocol epochs, activity mix, write-activity chart, and an auto-refreshing live transaction feed
 - **Node ROI calculator** — estimate earnings as a Shelby Storage Provider with adjustable sliders + number inputs, a **live-only APT price** (CoinGecko, refreshed every 60s — no custom price override), and a 12-month projection chart
-- **Wallet** — connect an Aptos wallet (or paste an address) to see real on-chain activity against the Shelby contract
-- **Upload demo** — try the blob upload flow; the hosted demo honestly reports uploads as unavailable (see "What is live, and what is not")
+- **Wallet lookup** — paste an Aptos address to see real on-chain activity against the Shelby contract (read-only, no signing)
+- **Blob upload** — real file upload to this site's Shelby beta bucket (S3-compatible, 10 GiB free quota, up to 4 MB per file, admin-token gated), with file list, download and delete
 - **Alerts** — set metric threshold alerts with browser notifications
 - **Learn about Shelby** — protocol overview, key features, architecture explainer, official links
 - **About developer** — developer profile, journey timeline, skills, and social links
@@ -35,7 +35,7 @@ shelby-hub/
 │   ├── nodes.js / nodes/[id].js
 │   ├── wallet/[address].js
 │   ├── contract/resources.js
-│   └── upload.js   # 501 — uploads are unavailable (see below)
+│   └── upload.js   # real upload to Shelby beta bucket (see below)
 ├── server.js       # Local dev server — reuses the same api/ handlers
 ├── vercel.json     # Vercel deployment config
 ├── .vercelignore   # Keeps server.js out of the deployment
@@ -153,8 +153,6 @@ Not available from any public API, shown as "—" or an empty state:
 - **Storage-provider node list** — no provider registry exists on-chain.
 - **14-day history** — the indexer caps list queries at 100 rows and the chain does ~80 Shelby transactions per minute, so only a recent sample (~1 minute) can be fetched per call. The chart shows that live sample instead.
 - **Latency / audit pass rate** — latency is not measurable from public APIs; audit transactions are protocol-level and extremely rare.
-
-Uploads are unavailable on the hosted dashboard for the same SDK reason (the current upload path is the S3-compatible endpoint at `s3.beta.shelby.xyz`, which needs per-bucket credentials from `console.shelby.xyz`).
 
 ## Setup & run
 
